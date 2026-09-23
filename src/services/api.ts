@@ -20,6 +20,7 @@ function cacheTtl(path:string){
   if(path.includes('/matches/today')) return 30_000;
   if(path.includes('/matches/')) return 60_000;
   if(path.includes('/prediction-history')) return 5*60_000;
+  if(path.includes('/accumulators')) return 60_000;
   return 2*60_000;
 }
 function cacheAllowed(path:string){
