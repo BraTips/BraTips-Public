@@ -1,9 +1,8 @@
 <template>
   <div class="pro-page page-animate"><div class="wrap">
     <section class="sport-hero">
-      <span class="eyebrow">AI predictions</span>
-      <h1>{{ label }} predictions</h1>
-      <p>Moneyline, spread and total picks from Elo ratings and scoring projections, reviewed by the BraTipsters AI analyst.</p>
+            <h1>{{ label }} predictions</h1>
+      <p>Moneyline, spread and total picks from Elo ratings and scoring projections, checked by our AI analyst before they publish.</p>
       <div class="sport-tabs">
         <RouterLink v-for="s in sports" :key="s" :to="`/sports/${s}`" :class="{ active: s === sport }">{{ s.toUpperCase() }}</RouterLink>
         <span class="spacer"></span>
@@ -14,8 +13,8 @@
 
     <div v-if="loading" class="pro-panel">Loading {{ label }} games…</div>
     <EmptyState v-else-if="!games.length" :title="`No ${label} games right now`" message="Check back on game days. Off-season sports show no games." icon="◷" />
-    <div v-else class="sport-grid">
-      <article v-for="g in games" :key="g._id" class="pro-panel sport-game">
+    <div v-else ref="anchor" class="sport-grid">
+      <article v-for="g in paged.items.value" :key="g._id" class="pro-panel sport-game">
         <header>
           <small>{{ new Date(g.kickoff).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) }}</small>
           <span :class="['status', g.status]">{{ g.status === 'finished' ? 'FINAL' : g.status.toUpperCase() }}</span>
@@ -41,6 +40,7 @@
         <p v-if="!g.predictions.length && g.status === 'scheduled'" class="muted small">No pick published for this game.</p>
       </article>
     </div>
+    <Pagination v-if="!loading && games.length" :page="paged.page.value" :pages="paged.pages.value" :total="paged.total.value" :per-page="paged.perPage" @change="paged.setPage" />
   </div></div>
 </template>
 
@@ -53,6 +53,8 @@ import EmptyState from '../components/EmptyState.vue';
 import AiInsight from '../components/AiInsight.vue';
 import { formatOdds } from '../utils/formatters';
 import { useToast } from '../composables/feedback';
+import Pagination from '../components/Pagination.vue';
+import { useClientPaging } from '../composables/pagination';
 
 const route = useRoute(), { show: toast } = useToast();
 const sports = ['nba', 'nfl', 'mlb'];
@@ -60,6 +62,8 @@ const sport = computed(() => String(route.params.sport || 'nba').toLowerCase());
 const label = computed(() => sport.value.toUpperCase());
 const horizon = ref<'daily' | 'weekly'>('daily');
 const games = ref<any[]>([]), loading = ref(true);
+const paged = useClientPaging(games, 12);
+const anchor = paged.anchor;
 
 async function load() {
   loading.value = true;
@@ -67,15 +71,15 @@ async function load() {
   catch { games.value = []; toast(`${label.value} predictions could not be loaded.`, 'error', label.value); }
   finally { loading.value = false; }
 }
-function setHorizon(h: 'daily' | 'weekly') { horizon.value = h; load(); }
+function setHorizon(h: 'daily' | 'weekly') { horizon.value = h; if (paged.page.value !== 1) paged.setPage(1); load(); }
 watch(sport, load, { immediate: true });
 </script>
 
 <style scoped>
 .sport-hero{padding:28px 0 18px}.sport-hero h1{margin:6px 0}
 .sport-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
-.sport-tabs a,.sport-tabs button{border:1px solid #dfe5ed;border-radius:10px;padding:8px 14px;font-weight:900;font-size:13px;background:#fff;color:#17243b;cursor:pointer;text-decoration:none}
-.sport-tabs .active{background:#17243b;color:#fff;border-color:#17243b}.spacer{flex:1}
+.sport-tabs a,.sport-tabs button{border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:600;font-size:13.5px;background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none}
+.sport-tabs .active{background:var(--ink);color:var(--surface);border-color:var(--ink)}.spacer{flex:1}
 .sport-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-bottom:30px}
 .sport-game header{display:flex;justify-content:space-between;align-items:center;font-size:12px}
 .status{font-weight:900;font-size:10px;color:#6b778c}.status.live{color:#ed275f}

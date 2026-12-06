@@ -1,21 +1,61 @@
 <template>
-  <div class="pro-page page-animate"><div class="wrap">
-    <section class="football-hero page-hero-compact"><div><span class="eyebrow">BraTipsters market</span><h1>{{ title }}</h1><p>{{ description }}</p></div><RouterLink to="/predictions" class="hero-action">All predictions →</RouterLink></section>
-    <section class="signal-strip"><div><span class="pulse-dot"></span><b>{{ title }}</b><small>AI and published selections for your chosen date range.</small></div><div><b>{{ total }}</b><small>matching picks</small></div><RouterLink to="/subscription">Premium access →</RouterLink></section>
-    <section class="date-range-toolbar">
-      <label>From <input v-model="from" type="date"></label><label>To <input v-model="to" type="date"></label><button class="btn" type="button" @click="apply">Apply filters</button><button class="ghost" type="button" @click="clearDates">Reset</button>
-    </section>
-    <div v-if="loading" class="grid3"><div v-for="n in 6" :key="n" class="tip-skeleton"></div></div>
-    <div v-else-if="error" class="pro-panel error">{{ error }} <button class="ghost" @click="load">Try again</button></div>
-    <div v-else class="grid3"><PickCard v-for="p in picks" :key="p._id" :pick="p" @play="play"/><EmptyState v-if="!picks.length" title="No selections yet" :message="`No published ${title.toLowerCase()} selections are available for this date range.`" icon="✦" /></div>
-    <Pagination :page="page" :pages="pages" @change="goPage" />
-  </div></div>
+  <div class="pro-page">
+    <div class="wrap">
+      <header class="bt-page-head">
+        <div><h1>{{ meta.title }}</h1><p>{{ meta.description }}</p></div>
+        <nav class="bt-segment" aria-label="Markets">
+          <RouterLink v-for="m in markets" :key="m.to" :to="m.to" :class="{ active: route.path === m.to }">{{ m.label }}</RouterLink>
+        </nav>
+      </header>
+
+      <div ref="anchor" class="bt-list" aria-live="polite">
+        <template v-if="loading"><div v-for="i in 8" :key="i" class="bt-row"><span class="bt-skel" style="width:40px"></span><span class="bt-skel" style="width:60%"></span><span class="bt-skel" style="width:70%"></span><span class="bt-skel" style="width:40px"></span></div></template>
+        <div v-else-if="error" class="bt-empty"><b>Couldn't load these tips</b>{{ error }} <button class="ghost" type="button" style="margin-top:12px" @click="load">Try again</button></div>
+        <template v-else>
+          <PickRow v-for="p in rows" :key="p._id" :p="p" />
+          <div v-if="!rows.length" class="bt-empty"><b>No {{ meta.title.toLowerCase() }} right now</b>New picks in this market appear here as the models publish them.</div>
+        </template>
+      </div>
+      <Pagination :page="page" :pages="pages" :total="total" :per-page="perPage" @change="goPage" />
+    </div>
+  </div>
 </template>
+
 <script setup lang="ts">
-import {computed,onMounted,ref} from 'vue';import {RouterLink,useRouter} from 'vue-router';import {api} from '../services/api';import PickCard from '../components/PickCard.vue';import EmptyState from '../components/EmptyState.vue';import Pagination from '../components/Pagination.vue';
-const props=defineProps<{market:string}>();const router=useRouter(),data=ref<any[]>([]),loading=ref(true),error=ref(''),page=ref(1),pages=ref(1),total=ref(0),from=ref(''),to=ref('');
-const meta:any={'over-2-5':{title:'Over 2.5 Tips',description:'Predictions focused on matches expected to finish with three or more total goals.'},'btts':{title:'BTTS Tips',description:'AI-selected both-teams-to-score selections, with Premium selections clearly marked.'},'corners':{title:'Corners Tips',description:'AI-selected corner-market selections generated from available corner prices and model signals.'},'double-chance':{title:'Double Chance Tips',description:'1X, X2 and 12 selections designed around the double-chance market.'}};
-const title=computed(()=>meta[props.market]?.title||'Market Tips'),description=computed(()=>meta[props.market]?.description||'BraTipsters market selections.'),picks=computed(()=>data.value);
-async function load(){loading.value=true;error.value='';try{const q=new URLSearchParams({limit:'18',page:String(page.value),market:props.market});if(from.value)q.set('from',from.value);if(to.value)q.set('to',to.value);const r=await api.get(`/predictions?${q.toString()}`);data.value=r.data||[];total.value=Number(r.pagination?.total||0);pages.value=Math.max(1,Number(r.pagination?.pages||1));}catch(e:any){error.value=e?.message||'Unable to load market predictions.'}finally{loading.value=false}}
-function apply(){page.value=1;load()}function clearDates(){from.value='';to.value='';apply()}function goPage(p:number){page.value=p;load();window.scrollTo({top:0,behavior:'smooth'})}function play(){router.push('/login')}onMounted(load)
+import { computed, ref, watch } from 'vue';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { api } from '../services/api';
+import PickRow from '../components/PickRow.vue';
+import Pagination from '../components/Pagination.vue';
+import { scrollToList } from '../composables/pagination';
+
+const props = defineProps<{ market: string }>();
+const route = useRoute(), router = useRouter();
+const perPage = 20;
+const META: Record<string, { title: string; description: string }> = {
+  'over-2-5': { title: 'Over 2.5 goals', description: 'Matches our models expect to finish with three or more goals.' },
+  btts: { title: 'Both teams to score', description: 'Games where both sides are expected to find the net.' },
+  corners: { title: 'Corners', description: 'Corner-market picks from available prices and model signals.' },
+  'double-chance': { title: 'Double chance', description: '1X, X2 and 12 picks for a safer read of the result.' }
+};
+const markets = [
+  { to: '/over-2-5-tips', label: 'Over 2.5' }, { to: '/btts-tips', label: 'BTTS' },
+  { to: '/double-chance-tips', label: 'Double chance' }, { to: '/corners-tips', label: 'Corners' }
+];
+const meta = computed(() => META[props.market] || { title: 'Market tips', description: 'Picks for this market.' });
+const page = computed(() => Math.max(1, Number(route.query.page) || 1));
+const rows = ref<any[]>([]), total = ref(0), pages = ref(1), loading = ref(true), error = ref('');
+const anchor = ref<HTMLElement | null>(null);
+
+function goPage(p: number) { router.push({ query: { ...route.query, page: p > 1 ? String(p) : undefined } }); scrollToList(anchor.value); }
+async function load() {
+  loading.value = true; error.value = '';
+  try {
+    const q = new URLSearchParams({ limit: String(perPage), page: String(page.value), market: props.market });
+    const r = await api.get(`/predictions?${q.toString()}`);
+    rows.value = r.data || []; total.value = Number(r.pagination?.total || 0); pages.value = Math.max(1, Number(r.pagination?.pages || 1));
+  } catch (e: any) { error.value = e?.message || 'Please check your connection and try again.'; }
+  finally { loading.value = false; }
+}
+watch(() => [props.market, route.query.page], load, { immediate: true });
 </script>

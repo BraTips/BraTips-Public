@@ -1,162 +1,218 @@
 <template>
   <div class="app">
-    <header v-if="!minimalChrome" class="top">
-      <div class="wrap nav">
-        <RouterLink to="/" class="brand" aria-label="BraTipsters home">
-          <img src="/logo.svg" alt="BraTipsters" />
+    <a class="sr-only" href="#main">Skip to content</a>
+
+    <header v-if="!minimalChrome" class="bt-header">
+      <div class="wrap bt-header-inner">
+        <RouterLink to="/" class="bt-brand" aria-label="BraTipsters home">
+          <img class="logo-dark" src="/logo.svg" alt="BraTipsters" width="150" height="30" />
+          <img class="logo-light" src="/logo-footer.svg" alt="" width="150" height="30" aria-hidden="true" />
         </RouterLink>
 
-        <nav class="desktop-nav" aria-label="Primary navigation" ref="desktopNavEl">
-          <RouterLink to="/">Home</RouterLink>
+        <nav class="bt-nav" aria-label="Primary" ref="desktopNavEl">
           <RouterLink to="/matches">Matches</RouterLink>
-
-          <div class="nav-menu" :class="{open: openMenu==='tips'}">
-            <button type="button" class="nav-menu-trigger" :aria-expanded="openMenu==='tips'" @click="toggleMenu('tips')">Tips <span>⌄</span></button>
-            <transition name="dropdown">
-              <div v-if="openMenu==='tips'" class="nav-dropdown" @click="closeMenu">
-                <RouterLink to="/picks">Latest Tips</RouterLink>
-                <RouterLink to="/predictions">All Predictions</RouterLink>
-                <RouterLink to="/bet-of-the-day">Bet of the Day</RouterLink>
-                <RouterLink to="/sports/nba">NBA Predictions</RouterLink>
-                <RouterLink to="/sports/nfl">NFL Predictions</RouterLink>
-                <RouterLink to="/sports/mlb">MLB Predictions</RouterLink>
-                <RouterLink to="/history">Tip History</RouterLink>
-              </div>
-            </transition>
+          <div v-for="menu in menus" :key="menu.key" class="bt-menu" :class="{ open: openMenu === menu.key }">
+            <button type="button" :aria-expanded="openMenu === menu.key" @click="toggleMenu(menu.key)">
+              {{ menu.label }}
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </button>
+            <div v-if="openMenu === menu.key" class="bt-dropdown" @click="closeMenu">
+              <RouterLink v-for="item in menu.items" :key="item.to" :to="item.to">{{ item.label }}<small v-if="item.hint">{{ item.hint }}</small></RouterLink>
+            </div>
           </div>
-
-          <div class="nav-menu" :class="{open: openMenu==='tipsters'}">
-            <button type="button" class="nav-menu-trigger" :aria-expanded="openMenu==='tipsters'" @click="toggleMenu('tipsters')">Tipsters <span>⌄</span></button>
-            <transition name="dropdown">
-              <div v-if="openMenu==='tipsters'" class="nav-dropdown" @click="closeMenu">
-                <RouterLink to="/tipsters">All Tipsters</RouterLink>
-                <RouterLink to="/tipster-rankings">Monthly Rankings</RouterLink>
-                <RouterLink to="/tipster-signup">Become a Tipster</RouterLink>
-              </div>
-            </transition>
-          </div>
-
-          <div class="nav-menu" :class="{open: openMenu==='research'}">
-            <button type="button" class="nav-menu-trigger" :aria-expanded="openMenu==='research'" @click="toggleMenu('research')">Research <span>⌄</span></button>
-            <transition name="dropdown">
-              <div v-if="openMenu==='research'" class="nav-dropdown" @click="closeMenu">
-                <RouterLink to="/prediction-trends">Prediction Trends</RouterLink>
-                <RouterLink to="/dropping-odds">Dropping Odds</RouterLink>
-                <RouterLink to="/over-2-5-tips">Over 2.5 Tips</RouterLink>
-                <RouterLink to="/btts-tips">BTTS Tips</RouterLink>
-                <RouterLink to="/corners-tips">Corners</RouterLink>
-                <RouterLink to="/double-chance-tips">Double Chance</RouterLink>
-                <RouterLink to="/how-to-use">How to Use</RouterLink>
-                <RouterLink to="/faq">FAQ</RouterLink>
-              </div>
-            </transition>
-          </div>
-
-          <RouterLink to="/premium-features" class="premium-nav">Premium</RouterLink>
+          <RouterLink to="/premium-features" class="bt-premium-link">Premium</RouterLink>
         </nav>
 
-        <div class="actions">
+        <div class="bt-actions">
+          <button class="bt-icon-btn" type="button" :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'" @click="toggleTheme">
+            <svg v-if="isDark" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <svg v-else width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </button>
           <template v-if="auth.isLoggedIn">
-            <div class="account-menu" :class="{open: accountOpen}">
-              <button type="button" class="avatar account-trigger" :title="auth.user.name" :aria-expanded="accountOpen" @click.stop="accountOpen=!accountOpen">{{auth.user.name?.[0]}}</button>
-              <div v-if="accountOpen" class="account-dropdown" @click="accountOpen=false">
-                <div class="account-dropdown-head"><b>{{auth.user.name}}</b><small>{{auth.isTipster ? 'Tipster account' : 'Member account'}}</small></div>
-                <RouterLink :to="auth.isTipster ? '/tipster-dashboard' : '/dashboard'">{{ auth.isTipster ? 'Tipster Dashboard' : 'Dashboard' }}</RouterLink>
-                <RouterLink to="/picks">Latest Picks</RouterLink>
-                <RouterLink to="/history">Prediction History</RouterLink>
-                <RouterLink v-if="auth.isTipster && auth.user?.username" :to="`/tipsters/${encodeURIComponent(auth.user.username)}`">Public Tipster Profile</RouterLink>
+            <NotificationBell />
+            <div class="bt-account" ref="accountEl">
+              <button type="button" class="bt-avatar" :aria-expanded="accountOpen" aria-label="Account menu" @click.stop="accountOpen = !accountOpen">{{ auth.user.name?.[0]?.toUpperCase() }}</button>
+              <div v-if="accountOpen" class="bt-dropdown" @click="accountOpen = false">
+                <div class="bt-account-head"><b>{{ auth.user.name }}</b><small>{{ auth.isTipster ? 'Tipster account' : 'Member account' }}</small></div>
+                <RouterLink :to="auth.isTipster ? '/tipster-dashboard' : '/dashboard'">{{ auth.isTipster ? 'Tipster dashboard' : 'My dashboard' }}</RouterLink>
+                <RouterLink v-if="auth.isTipster && auth.user?.username" :to="`/tipsters/${encodeURIComponent(auth.user.username)}`">Public profile</RouterLink>
+                <RouterLink to="/subscription">Subscription</RouterLink>
+                <RouterLink to="/history">Results history</RouterLink>
+                <button type="button" class="bt-dropdown-btn" @click="handleLogout">Log out</button>
               </div>
             </div>
-            <NotificationBell/>
-            <button class="theme-toggle" type="button" :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'" :title="isDark ? 'Light mode' : 'Dark mode'" @click="toggleTheme"><span aria-hidden="true">{{ isDark ? '☀' : '☾' }}</span></button>
-            <button class="ghost nav-logout" @click="handleLogout">Log out</button>
           </template>
           <template v-else>
-            <button class="theme-toggle" type="button" :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'" :title="isDark ? 'Light mode' : 'Dark mode'" @click="toggleTheme"><span aria-hidden="true">{{ isDark ? '☀' : '☾' }}</span></button>
-            <RouterLink to="/login" class="ghost nav-login">Log in</RouterLink>
-            <RouterLink to="/signup" class="btn nav-signup">Sign up</RouterLink>
+            <RouterLink to="/login" class="ghost bt-desktop-only">Log in</RouterLink>
+            <RouterLink to="/signup" class="btn">Sign up</RouterLink>
           </template>
-          <button class="mobile-nav-toggle" type="button" aria-label="Open navigation" @click="mobileOpen=!mobileOpen">
-            <span></span><span></span><span></span>
-          </button>
-        </div>
-      </div>
-
-      <div v-if="mobileOpen" class="mobile-nav-panel">
-        <div class="wrap mobile-nav-inner">
-          <RouterLink to="/" @click="closeMobile">Home</RouterLink>
-          <RouterLink to="/matches" @click="closeMobile">Matches</RouterLink>
-          <RouterLink to="/picks" @click="closeMobile">Latest Tips</RouterLink>
-          <RouterLink to="/predictions" @click="closeMobile">All Predictions</RouterLink>
-          <RouterLink to="/bet-of-the-day" @click="closeMobile">Bet of the Day</RouterLink>
-          <RouterLink to="/sports/nba" @click="closeMobile">NBA · NFL · MLB</RouterLink>
-          <RouterLink to="/tipsters" @click="closeMobile">Tipsters</RouterLink>
-          <RouterLink to="/tipster-rankings" @click="closeMobile">Monthly Rankings</RouterLink>
-          <RouterLink to="/dropping-odds" @click="closeMobile">Dropping Odds</RouterLink>
-          <RouterLink to="/history" @click="closeMobile">Tip History</RouterLink>
-          <RouterLink to="/prediction-trends" @click="closeMobile">Prediction Trends</RouterLink>
-          <RouterLink to="/how-to-use" @click="closeMobile">How to Use</RouterLink>
-          <RouterLink to="/faq" @click="closeMobile">FAQ</RouterLink>
-          <RouterLink to="/premium-features" class="mobile-premium" @click="closeMobile">Premium</RouterLink>
-          <RouterLink v-if="!auth.isLoggedIn" to="/login" class="mobile-auth-link" @click="closeMobile">Log in</RouterLink>
-          <RouterLink v-if="!auth.isLoggedIn" to="/signup" class="mobile-auth-link mobile-auth-primary" @click="closeMobile">Sign up</RouterLink>
-          <RouterLink v-if="!auth.isLoggedIn" to="/tipster-signup" @click="closeMobile">Become a Tipster</RouterLink>
         </div>
       </div>
     </header>
 
-    <main><RouterView/></main>
-    <BrandedConfirmModal/>
-    <BrandedToast/>
+    <main id="main"><RouterView /></main>
+    <BrandedConfirmModal />
+    <BrandedToast />
 
-    <footer v-if="!minimalChrome">
-      <div class="wrap foot">
-        <div><img src="/logo-footer.svg" class="foot-logo" alt="BraTipsters"/><p>Football predictions, tipsters and performance you can follow.</p><div class="responsible"><div class="gambleaware-badge" role="img" aria-label="BeGambleAware"><strong>18+</strong><span>BeGambleAware</span></div><b>BeGambleAware</b><p>Betting-related content is intended for users aged 18 or over, or the legal betting age in their country. Please bet responsibly.</p><p>If betting is causing problems, please seek help from a responsible gambling support organisation in your country.</p></div></div>
-        <div><b>Explore</b><RouterLink to="/picks">Latest picks</RouterLink><RouterLink to="/bet-of-the-day">Bet of the Day</RouterLink><RouterLink to="/tipsters">Tipsters</RouterLink><RouterLink to="/tipster-rankings">Monthly rankings</RouterLink><RouterLink to="/premium-features" class="premium-nav">Premium features</RouterLink><RouterLink to="/how-to-use">How to use</RouterLink><RouterLink to="/prediction-trends">Prediction Trends</RouterLink><RouterLink to="/faq">FAQ</RouterLink></div>
-        <div><b>Information</b><RouterLink to="/about">About BraTipsters</RouterLink><RouterLink to="/editorial-policy">Editorial Policy</RouterLink><RouterLink to="/results-tracking-policy">Results Tracking Policy</RouterLink><RouterLink to="/betting-guides">Betting Guides</RouterLink><RouterLink to="/glossary">Glossary</RouterLink><RouterLink to="/blog">Blog</RouterLink><RouterLink to="/terms-of-use">Terms of Use</RouterLink><RouterLink to="/privacy-policy">Privacy & Cookie Policy</RouterLink><RouterLink to="/contact">Contact BraTipsters</RouterLink></div><div><b>Community</b><RouterLink to="/community">Community Hub</RouterLink><a :href="socialLinks.discord" target="_blank" rel="noopener noreferrer">Discord</a><a :href="socialLinks.facebook" target="_blank" rel="noopener noreferrer">Facebook</a><a :href="socialLinks.telegram" target="_blank" rel="noopener noreferrer">Telegram</a><a :href="socialLinks.instagram" target="_blank" rel="noopener noreferrer">Instagram</a></div>
+    <footer v-if="!minimalChrome" class="bt-footer">
+      <div class="wrap bt-footer-grid">
+        <div class="bt-footer-brand">
+          <img src="/logo-footer.svg" alt="BraTipsters" width="150" height="30" />
+          <p>Football, NBA, NFL and MLB predictions from our AI models and tipsters, with every result tracked in public.</p>
+          <div class="bt-responsible">
+            <strong>18+</strong>
+            <span>Betting content is for adults of legal betting age only. Past results don't guarantee future ones. If betting stops being fun, take a break and ask for support.</span>
+          </div>
+        </div>
+        <div>
+          <h4>Predictions</h4>
+          <ul>
+            <li><RouterLink to="/picks">Latest tips</RouterLink></li>
+            <li><RouterLink to="/predictions">All predictions</RouterLink></li>
+            <li><RouterLink to="/bet-of-the-day">Bet of the Day</RouterLink></li>
+            <li><RouterLink to="/acca-tips">Accumulators</RouterLink></li>
+            <li><RouterLink to="/sports/nba">NBA, NFL and MLB</RouterLink></li>
+            <li><RouterLink to="/history">Results history</RouterLink></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Tipsters</h4>
+          <ul>
+            <li><RouterLink to="/tipsters">All tipsters</RouterLink></li>
+            <li><RouterLink to="/tipster-rankings">Monthly rankings</RouterLink></li>
+            <li><RouterLink to="/tipster-signup">Become a tipster</RouterLink></li>
+            <li><RouterLink to="/premium-features">Premium</RouterLink></li>
+          </ul>
+          <h4 style="margin-top:22px">Community</h4>
+          <ul><li><RouterLink to="/community">Community hub</RouterLink></li><li v-for="s in social" :key="s.label"><a :href="s.href" target="_blank" rel="noopener noreferrer">{{ s.label }}</a></li></ul>
+        </div>
+        <div>
+          <h4>About</h4>
+          <ul>
+            <li><RouterLink to="/about">About BraTipsters</RouterLink></li>
+            <li><RouterLink to="/how-to-use">How to use</RouterLink></li>
+            <li><RouterLink to="/faq">FAQ</RouterLink></li>
+            <li><RouterLink to="/editorial-policy">Editorial policy</RouterLink></li>
+            <li><RouterLink to="/results-tracking-policy">Results tracking</RouterLink></li>
+            <li><RouterLink to="/terms-of-use">Terms of use</RouterLink></li>
+            <li><RouterLink to="/privacy-policy">Privacy and cookies</RouterLink></li>
+            <li><RouterLink to="/contact">Contact</RouterLink></li>
+          </ul>
+        </div>
       </div>
-      <div class="footer-disclaimer"><div class="wrap"><strong>Disclaimer:</strong> Past performance does not guarantee future results. BraTipsters tips and analysis are manually written and reviewed. <RouterLink to="/editorial-policy">Read more in our Editorial Policy.</RouterLink><br/><b>Gamble responsibly</b> · 18+ only. Betting can be addictive — please play within your limits.</div></div>
-      <div class="copyright">© {{new Date().getFullYear()}} BraTipsters. Predictions are for information only.</div>
+      <div class="wrap bt-footer-base">
+        <span>© {{ year }} BraTipsters. Predictions are information, not financial advice.</span>
+        <span>Picks are made by AI models and human tipsters. AI tipsters are labelled.</span>
+      </div>
     </footer>
+
+    <nav v-if="!minimalChrome" class="bt-tabbar" aria-label="Quick navigation">
+      <RouterLink to="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>Home</RouterLink>
+      <RouterLink to="/matches"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m12 7.5 3.5 2.6-1.3 4.1H9.8L8.5 10.1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>Matches</RouterLink>
+      <RouterLink to="/picks"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v4a2.5 2.5 0 0 0 0 5v5H5v-5a2.5 2.5 0 0 0 0-5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 8v8" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/></svg>Tips</RouterLink>
+      <RouterLink to="/tipsters"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Tipsters</RouterLink>
+      <button type="button" :class="{ 'is-active': sheetOpen }" :aria-expanded="sheetOpen" @click="sheetOpen = true"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>More</button>
+    </nav>
+
+    <template v-if="sheetOpen">
+      <div class="bt-sheet-backdrop" @click="sheetOpen = false"></div>
+      <div class="bt-sheet" role="dialog" aria-label="More pages" @click="onSheetClick">
+        <div class="bt-sheet-grip"></div>
+        <template v-for="menu in menus" :key="menu.key">
+          <h4>{{ menu.label }}</h4>
+          <div class="bt-sheet-grid"><RouterLink v-for="item in menu.items" :key="item.to" :to="item.to">{{ item.label }}</RouterLink></div>
+        </template>
+        <h4>Account</h4>
+        <div class="bt-sheet-grid">
+          <RouterLink to="/premium-features">Premium</RouterLink>
+          <RouterLink v-if="auth.isLoggedIn" :to="auth.isTipster ? '/tipster-dashboard' : '/dashboard'">My dashboard</RouterLink>
+          <RouterLink to="/faq">FAQ</RouterLink>
+          <RouterLink to="/how-to-use">How to use</RouterLink>
+        </div>
+        <div v-if="!auth.isLoggedIn" class="bt-sheet-auth"><RouterLink to="/login" class="ghost">Log in</RouterLink><RouterLink to="/signup" class="btn">Sign up</RouterLink></div>
+        <div v-else class="bt-sheet-auth"><button type="button" class="ghost" @click="handleLogout">Log out</button></div>
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
-import {RouterLink,RouterView,useRoute,useRouter} from 'vue-router';
-import {useAuth} from './stores/auth';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router';
+import { useAuth } from './stores/auth';
 import NotificationBell from './components/NotificationBell.vue';
 import BrandedConfirmModal from './components/BrandedConfirmModal.vue';
 import BrandedToast from './components/BrandedToast.vue';
-import {socialLinks} from './config/socialLinks';
-const auth=useAuth();
-const route=useRoute();
-const router=useRouter();
-const mobileOpen=ref(false);
-const isDark=ref(false);
-function applyTheme(dark:boolean){isDark.value=dark;document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('bratips-theme',dark?'dark':'light');}
-function toggleTheme(){applyTheme(!isDark.value);}
-onMounted(()=>{const saved=localStorage.getItem('bratips-theme'); applyTheme(saved ? saved==='dark' : false);});
-const accountOpen=ref(false);
-function handleLogout(){auth.logout();router.push({path:'/login',query:{redirect:route.fullPath}})}
-function handleSessionExpired(){if(!auth.isLoggedIn)return;auth.user=null;router.push({path:'/login',query:{redirect:route.fullPath}})}
-const closeMobile=()=>{mobileOpen.value=false};
+import { socialLinks } from './config/socialLinks';
 
-// Desktop "Tips / Tipsters / Tools" dropdowns.
-// Only one can be open at a time; clicking the trigger again, picking a link,
-// navigating, pressing Escape, or clicking anywhere outside all close it.
-const openMenu=ref<string|null>(null);
-const desktopNavEl=ref<HTMLElement|null>(null);
-function toggleMenu(name:string){openMenu.value = openMenu.value===name ? null : name}
-function closeMenu(){openMenu.value=null}
-function onDocClick(e:MouseEvent){
-  if(!openMenu.value) return;
-  if(desktopNavEl.value && !desktopNavEl.value.contains(e.target as Node)) closeMenu();
+const auth = useAuth();
+const route = useRoute();
+const router = useRouter();
+const year = new Date().getFullYear();
+const social = Object.entries(socialLinks).map(([k, href]) => ({ label: k[0].toUpperCase() + k.slice(1), href }));
+
+const menus = [
+  { key: 'tips', label: 'Tips', items: [
+    { to: '/picks', label: 'Latest tips', hint: 'Today and this week' },
+    { to: '/predictions', label: 'All predictions' },
+    { to: '/bet-of-the-day', label: 'Bet of the Day' },
+    { to: '/acca-tips', label: 'Accumulators' },
+    { to: '/over-2-5-tips', label: 'Over 2.5 goals' },
+    { to: '/btts-tips', label: 'Both teams to score' },
+    { to: '/history', label: 'Results history' }
+  ] },
+  { key: 'sports', label: 'Sports', items: [
+    { to: '/picks', label: 'Football' },
+    { to: '/sports/nba', label: 'NBA' },
+    { to: '/sports/nfl', label: 'NFL' },
+    { to: '/sports/mlb', label: 'MLB' }
+  ] },
+  { key: 'tipsters', label: 'Tipsters', items: [
+    { to: '/tipsters', label: 'All tipsters', hint: 'Human and AI, tracked the same way' },
+    { to: '/tipster-rankings', label: 'Monthly rankings' },
+    { to: '/tipster-signup', label: 'Become a tipster' }
+  ] },
+  { key: 'research', label: 'Research', items: [
+    { to: '/dropping-odds', label: 'Dropping odds' },
+    { to: '/prediction-trends', label: 'Prediction trends' },
+    { to: '/double-chance-tips', label: 'Double chance' },
+    { to: '/corners-tips', label: 'Corners' }
+  ] }
+];
+
+const isDark = ref(false);
+function applyTheme(dark: boolean) {
+  isDark.value = dark;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  try { localStorage.setItem('bratips-theme', dark ? 'dark' : 'light'); } catch { /* storage unavailable */ }
 }
-function onKeydown(e:KeyboardEvent){ if(e.key==='Escape') closeMenu(); }
-onMounted(()=>{document.addEventListener('click', onDocClick); document.addEventListener('keydown', onKeydown); window.addEventListener('bratips:session-expired', handleSessionExpired)});
-onUnmounted(()=>{document.removeEventListener('click', onDocClick); document.removeEventListener('keydown', onKeydown); window.removeEventListener('bratips:session-expired', handleSessionExpired)});
+function toggleTheme() { applyTheme(!isDark.value); }
+onMounted(() => {
+  let saved: string | null = null;
+  try { saved = localStorage.getItem('bratips-theme'); } catch { /* storage unavailable */ }
+  applyTheme(saved ? saved === 'dark' : window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+});
 
-watch(()=>route.path, ()=>{closeMobile(); closeMenu(); accountOpen.value=false;});
-const minimalChrome=computed(()=>['/login','/signup','/tipster-signup'].includes(route.path));
+const accountOpen = ref(false);
+const sheetOpen = ref(false);
+const openMenu = ref<string | null>(null);
+const desktopNavEl = ref<HTMLElement | null>(null);
+const accountEl = ref<HTMLElement | null>(null);
+function toggleMenu(name: string) { openMenu.value = openMenu.value === name ? null : name; }
+function closeMenu() { openMenu.value = null; }
+function onSheetClick(e: MouseEvent) { if ((e.target as HTMLElement).closest('a')) sheetOpen.value = false; }
+
+function handleLogout() { sheetOpen.value = false; accountOpen.value = false; auth.logout(); router.push({ path: '/login', query: { redirect: route.fullPath } }); }
+function handleSessionExpired() { if (!auth.isLoggedIn) return; auth.user = null; router.push({ path: '/login', query: { redirect: route.fullPath } }); }
+function onDocClick(e: MouseEvent) {
+  const t = e.target as Node;
+  if (openMenu.value && desktopNavEl.value && !desktopNavEl.value.contains(t)) closeMenu();
+  if (accountOpen.value && accountEl.value && !accountEl.value.contains(t)) accountOpen.value = false;
+}
+function onKeydown(e: KeyboardEvent) { if (e.key === 'Escape') { closeMenu(); accountOpen.value = false; sheetOpen.value = false; } }
+onMounted(() => { document.addEventListener('click', onDocClick); document.addEventListener('keydown', onKeydown); window.addEventListener('bratips:session-expired', handleSessionExpired); });
+onUnmounted(() => { document.removeEventListener('click', onDocClick); document.removeEventListener('keydown', onKeydown); window.removeEventListener('bratips:session-expired', handleSessionExpired); });
+
+watch(() => route.fullPath, () => { closeMenu(); accountOpen.value = false; sheetOpen.value = false; });
+const minimalChrome = computed(() => ['/login', '/signup', '/tipster-signup'].includes(route.path));
 </script>

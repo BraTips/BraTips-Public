@@ -1,0 +1,57 @@
+<template>
+  <RouterLink :to="link" class="bt-row">
+    <div class="bt-row-time" :class="{ live: isLive }">
+      <template v-if="isLive"><b>Live</b><span><i class="bt-live-dot"></i></span></template>
+      <template v-else><b>{{ time }}</b><span>{{ day }}</span></template>
+    </div>
+    <div class="bt-fixture">
+      <div class="bt-fixture-teams">
+        <span class="bt-team"><TeamLogo :src="home.logo" :name="home.name" size="xs" /><b>{{ home.name }}</b></span>
+        <span class="vs">v</span>
+        <span class="bt-team"><TeamLogo :src="away.logo" :name="away.name" size="xs" /><b>{{ away.name }}</b></span>
+      </div>
+      <div class="bt-fixture-meta">
+        <span>{{ league }}</span>
+        <span v-if="p.tipsterId?.name">by {{ p.tipsterId.name }}</span>
+      </div>
+    </div>
+    <div class="bt-pick">
+      <div class="bt-pick-label">
+        <span v-if="p.isPremium" class="bt-chip premium">Premium</span>
+        <span v-else-if="p.aiControlled" class="bt-chip ai">AI pick</span>
+        <span v-else>Tip</span>
+        <span v-if="status === 'won' || status === 'lost'" :class="['bt-chip', status]">{{ status === 'won' ? 'Won' : 'Lost' }}</span>
+      </div>
+      <div class="bt-pick-value" :class="{ 'is-locked': p.locked }">{{ p.locked ? 'Unlock with Premium' : p.prediction }}</div>
+    </div>
+    <div class="bt-odds" :class="status">
+      <b>{{ p.locked ? '—' : formatOdds(p.odds) }}</b>
+      <small v-if="!p.locked && p.confidence">{{ Math.round(p.confidence) }}% conf.</small>
+      <small v-else-if="p.locked">locked</small>
+    </div>
+  </RouterLink>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
+import TeamLogo from './TeamLogo.vue';
+import { formatOdds } from '../utils/formatters';
+
+const props = defineProps<{ p: any }>();
+const m = computed(() => props.p?.matchId || {});
+const g = computed(() => props.p?.gameId || null);
+const home = computed(() => g.value ? { name: g.value.home?.name, logo: g.value.home?.logo } : { name: m.value.homeTeamId?.name || props.p?.fixture?.split(' vs ')[0] || 'Home', logo: m.value.homeTeamId?.logo });
+const away = computed(() => g.value ? { name: g.value.away?.name, logo: g.value.away?.logo } : { name: m.value.awayTeamId?.name || props.p?.fixture?.split(' vs ')[1] || 'Away', logo: m.value.awayTeamId?.logo });
+const kickoff = computed(() => g.value?.kickoff || m.value.kickoff || props.p?.publishedAt);
+const isLive = computed(() => (g.value?.status || m.value.status) === 'live');
+const status = computed(() => props.p?.status);
+const league = computed(() => props.p?.league || m.value.leagueId?.name || g.value?.league || 'Football');
+const time = computed(() => { const d = new Date(kickoff.value); return Number.isNaN(d.getTime()) ? '—' : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false }); });
+const day = computed(() => {
+  const d = new Date(kickoff.value); if (Number.isNaN(d.getTime())) return '';
+  const today = new Date(); const diff = Math.round((new Date(d.toDateString()).getTime() - new Date(today.toDateString()).getTime()) / 86400000);
+  return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : diff === -1 ? 'Yesterday' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+});
+const link = computed(() => props.p?.tipsterId ? `/tipster-predictions/${props.p._id}` : `/predictions/${props.p._id}`);
+</script>

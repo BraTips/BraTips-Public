@@ -42,7 +42,7 @@
         <div class="live-strip-item"><b>{{ premiumCount }}</b><span>Premium</span></div>
         <RouterLink to="/predictions">Explore predictions →</RouterLink>
       </section>
-      <Pagination :page="page" :pages="pages" @change="goPage" />
+      <Pagination :page="page" :pages="pages" :total="totalMatches" :per-page="24" @change="goPage" />
 
       <section v-if="tab==='live'" class="live-centre-panel">
         <div class="live-centre-heading"><div><span class="football-section-kicker">LIVE CENTRE</span><h2>Scores in play</h2><p>Live fixtures, current scores and match intelligence from the backend feed.</p></div><button class="live-centre-refresh" type="button" @click="load" :disabled="loading">↻ {{ loading ? 'Refreshing…' : 'Refresh scores' }}</button></div>
@@ -111,7 +111,7 @@
 <script setup lang="ts">
 import {computed,onMounted,onUnmounted,ref,watch} from 'vue';import {RouterLink} from 'vue-router';import {api} from '../services/api';import TeamLogo from '../components/TeamLogo.vue';import {formatTime,formatDate,formatOdds} from '../utils/formatters';import Pagination from '../components/Pagination.vue';
 const tabs=[{v:'today',l:'Today',icon:'●'},{v:'live',l:'Live',icon:'◉'},{v:'scheduled',l:'Upcoming',icon:'→'},{v:'finished',l:'Results',icon:'✓'}];
-const tab=ref('today'),matches=ref<any[]>([]),predictions=ref<any[]>([]),loading=ref(true),error=ref(''),leagueFilter=ref('all'),marketFilter=ref('all'),lastLiveUpdate=ref(''),page=ref(1),pages=ref(1),from=ref(''),to=ref('');let refreshTimer:number|undefined;const matchCache=new Map<string,any[]>();let predictionsLoaded=false;
+const tab=ref('today'),matches=ref<any[]>([]),predictions=ref<any[]>([]),loading=ref(true),error=ref(''),leagueFilter=ref('all'),marketFilter=ref('all'),lastLiveUpdate=ref(''),page=ref(1),pages=ref(1),totalMatches=ref(0),from=ref(''),to=ref('');let refreshTimer:number|undefined;const matchCache=new Map<string,any[]>();let predictionsLoaded=false;
 const time=(v:string)=>formatTime(v);
 const dateLabel=(v:string)=>formatDate(v);
 const price=(v:any)=>formatOdds(v);
@@ -136,6 +136,6 @@ function normalizedStatus(m:any){
   return raw||'scheduled';
 }
 function normalizeMatch(m:any){return {...m,status:normalizedStatus(m)}}
-async function load(){const key=tab.value;const useComponentCache=key!=='live';const cached=useComponentCache?matchCache.get(key):undefined;if(cached){matches.value=cached}loading.value=!cached;error.value='';try{const q=new URLSearchParams({status:key,limit:'24',page:String(page.value)});if(from.value)q.set('from',from.value);if(to.value)q.set('to',to.value);const endpoint=key==='today'?'/matches/today':key==='live'?`/matches/live?_=${Date.now()}`:`/matches?${q.toString()}`;const [d,p]=await Promise.all([api.get(endpoint),predictionsLoaded?Promise.resolve(null):api.get('/predictions?limit=100')]);const next=(d.data||[]).map(normalizeMatch).filter((m:any)=>key!=='live'||m.status==='live');if(useComponentCache)matchCache.set(key,next);else matchCache.delete(key);matches.value=next;pages.value=Math.max(1,Number(d.pagination?.pages||1));if(p){predictions.value=(p.data||[]).filter((x:any)=>x.systemGenerated||!x.tipsterId);predictionsLoaded=true}if(key==='live')lastLiveUpdate.value=new Date().toISOString()}catch(e:any){if(!matches.value.length)error.value=e?.message||'Unable to load football matches.'}finally{loading.value=false}}
+async function load(){const key=tab.value;const useComponentCache=key!=='live';const cached=useComponentCache?matchCache.get(key):undefined;if(cached){matches.value=cached}loading.value=!cached;error.value='';try{const q=new URLSearchParams({status:key,limit:'24',page:String(page.value)});if(from.value)q.set('from',from.value);if(to.value)q.set('to',to.value);const endpoint=key==='today'?'/matches/today':key==='live'?`/matches/live?_=${Date.now()}`:`/matches?${q.toString()}`;const [d,p]=await Promise.all([api.get(endpoint),predictionsLoaded?Promise.resolve(null):api.get('/predictions?limit=100')]);const next=(d.data||[]).map(normalizeMatch).filter((m:any)=>key!=='live'||m.status==='live');if(useComponentCache)matchCache.set(key,next);else matchCache.delete(key);matches.value=next;pages.value=Math.max(1,Number(d.pagination?.pages||1));totalMatches.value=Number(d.pagination?.total||0);if(p){predictions.value=(p.data||[]).filter((x:any)=>x.systemGenerated||!x.tipsterId);predictionsLoaded=true}if(key==='live')lastLiveUpdate.value=new Date().toISOString()}catch(e:any){if(!matches.value.length)error.value=e?.message||'Unable to load football matches.'}finally{loading.value=false}}
 watch(tab,()=>{leagueFilter.value='all';marketFilter.value='all';page.value=1;load();startPolling()});function goPage(p:number){page.value=p;load();window.scrollTo({top:0,behavior:'smooth'})}onMounted(()=>{load();startPolling()});onUnmounted(()=>{if(refreshTimer)window.clearInterval(refreshTimer)});
 </script>

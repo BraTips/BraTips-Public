@@ -1,56 +1,89 @@
 <template>
-  <div class="history-page page-animate"><div class="wrap">
-    <section class="history-title"><span class="eyebrow">BraTipsters football intelligence</span><h1>Tip History</h1><p>Review settled football tips, compare outcomes and inspect the record behind every selection.</p></section>
+  <div class="pro-page">
+    <div class="wrap">
+      <header class="bt-page-head">
+        <div>
+          <h1>Results history</h1>
+          <p>Every settled pick, won or lost, settled automatically from the final score. Nothing is removed.</p>
+        </div>
+      </header>
 
-    <section class="history-filter-card">
-      <div class="history-filter-grid">
-        <label><span>Tipster</span><select v-model="filters.tipster"><option value="">All tipsters</option><option v-for="t in tipsters" :key="t" :value="t">{{t}}</option></select></label>
-        <label><span>Sport</span><select v-model="filters.sport"><option value="football">Football</option></select></label>
-        <label><span>Type</span><select v-model="filters.type"><option value="all">Free and premium</option><option value="free">Free tips</option><option value="premium">Premium tips</option></select></label>
-        <label><span>Outcome</span><select v-model="filters.outcome"><option value="">All outcomes</option><option value="won">Won</option><option value="lost">Lost</option><option value="void">Void</option></select></label>
+      <div class="hist-summary">
+        <div><span class="num">{{ stats.total || 0 }}</span><small>settled picks</small></div>
+        <div><span class="num">{{ Number(stats.winRate || 0).toFixed(1) }}%</span><small>win rate, voids excluded</small></div>
+        <div><span class="num">{{ stats.wins || 0 }}<em>/</em>{{ stats.losses ?? Math.max(0, (stats.total || 0) - (stats.wins || 0)) }}</span><small>won and lost</small></div>
+        <div><span class="num" :class="Number(stats.profit) >= 0 ? 'pos' : 'neg'">{{ Number(stats.profit) >= 0 ? '+' : '' }}{{ Number(stats.profit || 0).toFixed(1) }}</span><small>profit in units</small></div>
       </div>
-      <button class="history-reset" type="button" @click="resetFilters">Reset</button>
-    </section>
 
-    <div class="history-count"><strong>{{filteredItems.length}}</strong> tips match the current filters</div>
+      <div ref="anchor" class="hist-toolbar">
+        <div class="bt-segment" aria-label="Sport">
+          <button v-for="s in sports" :key="s.v" type="button" :class="{ active: sport === s.v }" @click="setFilter({ sport: s.v })">{{ s.l }}</button>
+        </div>
+        <div class="bt-segment" aria-label="Result">
+          <button v-for="r in results" :key="r.v" type="button" :class="{ active: result === r.v }" @click="setFilter({ result: r.v })">{{ r.l }}</button>
+        </div>
+      </div>
 
-    <section class="history-list-card">
-      <div class="history-list-head"><span>Date</span><span>Fixture</span><span>Selection</span><span>Tipster</span><span>Result</span><span>Odds</span></div>
-      <article v-for="p in filteredItems" :key="p._id" class="history-row">
-        <div class="history-date">{{formatDate(p.resultAt||p.createdAt)}}</div>
-        <RouterLink v-if="p.matchId?._id" :to="`/matches/${p.matchId._id}`" class="history-fixture-pro">
-          <div class="history-teams"><TeamLogo :src="p.matchId?.homeTeamId?.logo" :name="p.matchId?.homeTeamId?.name" size="sm"/><span>{{p.matchId?.homeTeamId?.name||homeName(p)}}</span><b>vs</b><span>{{p.matchId?.awayTeamId?.name||awayName(p)}}</span><TeamLogo :src="p.matchId?.awayTeamId?.logo" :name="p.matchId?.awayTeamId?.name" size="sm"/></div>
-          <small>{{p.matchId?.leagueId?.name||p.league||'Football'}}</small>
-        </RouterLink>
-        <div v-else class="history-fixture-pro"><div class="history-fixture-text">{{p.fixture}}</div><small>{{p.league||'Football'}}</small></div>
-        <div class="history-selection"><span v-if="p.isPremium" class="premium-tip">PREMIUM TIP</span><strong v-else>{{p.prediction}}</strong><small v-if="p.isPremium">{{p.prediction}}</small></div>
-        <RouterLink v-if="p.tipsterId?.name" :to="`/tipsters/${p.tipsterId.name}`" class="history-tipster">@{{p.tipsterId.name}}</RouterLink><span v-else class="history-tipster">@tipster</span>
-        <span :class="['history-outcome',p.status]">{{statusLabel(p.status)}}</span>
-        <div class="history-odds">{{formatOdds(p.odds)}}</div>
-      </article>
-      <div v-if="loading" class="history-loading"><span></span><span></span><span></span></div>
-      <div v-if="!loading && !filteredItems.length" class="empty">No settled predictions match the current filters.</div>
-    </section>
-
-    <section class="history-summary">
-      <div><span>Settled tips</span><strong>{{stats.total||0}}</strong></div><div><span>Win rate</span><strong>{{Number(stats.winRate||0).toFixed(1)}}%</strong></div><div><span>Total profit</span><strong :class="Number(stats.profit||0)>=0?'positive':'negative'">{{formatProfit(stats.profit)}}</strong></div><div><span>Automatic settlement</span><strong>Live</strong></div>
-    </section>
-  </div></div>
+      <div class="bt-list" aria-live="polite">
+        <template v-if="loading"><div v-for="i in 8" :key="i" class="bt-row"><span class="bt-skel" style="width:40px"></span><span class="bt-skel" style="width:60%"></span><span class="bt-skel" style="width:70%"></span><span class="bt-skel" style="width:40px"></span></div></template>
+        <div v-else-if="error" class="bt-empty"><b>Couldn't load results</b>{{ error }} <button class="ghost" type="button" style="margin-top:12px" @click="load">Try again</button></div>
+        <template v-else>
+          <PickRow v-for="p in rows" :key="p._id" :p="p" />
+          <div v-if="!rows.length" class="bt-empty"><b>No settled picks for these filters</b>Choose another sport or result.</div>
+        </template>
+      </div>
+      <Pagination :page="page" :pages="pages" :total="total" :per-page="perPage" @change="goPage" />
+    </div>
+  </div>
 </template>
-<script setup lang="ts">
-import {computed,onMounted,reactive,ref} from 'vue';
-import {RouterLink} from 'vue-router';
-import {api} from '../services/api';
-import {formatProfit,formatOdds,formatDate} from '../utils/formatters';
-import TeamLogo from '../components/TeamLogo.vue';
-const items=ref<any[]>([]),loading=ref(true),stats=ref<any>({total:0,winRate:0,profit:0});
-const filters=reactive({tipster:'',sport:'football',type:'all',outcome:''});
-const tipsters=computed(()=>Array.from(new Set(items.value.map(x=>x.tipsterId?.name).filter(Boolean))).sort());
-const filteredItems=computed(()=>items.value.filter(p=>{const premium=Boolean(p.isPremium);return (!filters.tipster||p.tipsterId?.name===filters.tipster)&&(!filters.outcome||p.status===filters.outcome)&&(filters.type==='all'||(filters.type==='premium'?premium:!premium));}));
 
-const homeName=(p:any)=>String(p.fixture||'').split(/\s+vs\s+/i)[0]||'Home';
-const awayName=(p:any)=>String(p.fixture||'').split(/\s+vs\s+/i)[1]||'Away';
-const statusLabel=(s:string)=>s==='won'?'WON':s==='lost'?'LOST':'VOID';
-function resetFilters(){filters.tipster='';filters.sport='football';filters.type='all';filters.outcome='';}
-onMounted(async()=>{try{const d=await api.get('/prediction-history?limit=200');items.value=d.data||[];stats.value=d.stats||stats.value;}finally{loading.value=false;}});
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { api } from '../services/api';
+import PickRow from '../components/PickRow.vue';
+import Pagination from '../components/Pagination.vue';
+import { scrollToList } from '../composables/pagination';
+
+const route = useRoute(), router = useRouter();
+const perPage = 25;
+const sports = [{ v: '', l: 'All sports' }, { v: 'football', l: 'Football' }, { v: 'nba', l: 'NBA' }, { v: 'nfl', l: 'NFL' }, { v: 'mlb', l: 'MLB' }];
+const results = [{ v: '', l: 'All results' }, { v: 'won', l: 'Won' }, { v: 'lost', l: 'Lost' }, { v: 'void', l: 'Void' }];
+const page = computed(() => Math.max(1, Number(route.query.page) || 1));
+const sport = computed(() => String(route.query.sport || ''));
+const result = computed(() => String(route.query.result || ''));
+const rows = ref<any[]>([]), total = ref(0), pages = ref(1), loading = ref(true), error = ref('');
+const stats = ref<any>({ total: 0, winRate: 0, profit: 0, wins: 0 });
+const anchor = ref<HTMLElement | null>(null);
+
+function setFilter(patch: Record<string, string>) {
+  const query: Record<string, any> = { ...route.query, ...patch, page: undefined };
+  Object.keys(query).forEach((k) => { if (!query[k]) delete query[k]; });
+  router.push({ query });
+}
+function goPage(p: number) { router.push({ query: { ...route.query, page: p > 1 ? String(p) : undefined } }); scrollToList(anchor.value); }
+async function load() {
+  loading.value = true; error.value = '';
+  try {
+    const q = new URLSearchParams({ limit: String(perPage), page: String(page.value) });
+    if (sport.value) q.set('sport', sport.value);
+    if (result.value) q.set('result', result.value);
+    const r = await api.get(`/prediction-history?${q.toString()}`);
+    rows.value = r.data || []; stats.value = r.stats || stats.value;
+    total.value = Number(r.pagination?.total ?? rows.value.length); pages.value = Math.max(1, Number(r.pagination?.pages || 1));
+  } catch (e: any) { error.value = e?.message || 'Please check your connection and try again.'; }
+  finally { loading.value = false; }
+}
+watch(() => [route.query.page, route.query.sport, route.query.result], load, { immediate: true });
 </script>
+
+<style scoped>
+.hist-summary { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); margin-bottom: 18px; }
+.hist-summary > div { padding: 16px 20px; border-left: 1px solid var(--line-soft); display: flex; flex-direction: column; }
+.hist-summary > div:first-child { border-left: 0; }
+.hist-summary .num { font-size: 32px; line-height: 1; }
+.hist-summary .num em { font-style: normal; color: var(--muted); margin: 0 2px; }
+.hist-summary small { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.hist-toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+@media (max-width: 720px) { .hist-summary { grid-template-columns: 1fr 1fr; } .hist-summary > div:nth-child(3) { border-left: 0; } .hist-summary > div:nth-child(n+3) { border-top: 1px solid var(--line-soft); } .hist-toolbar .bt-segment { width: 100%; overflow-x: auto; flex-wrap: nowrap; } }
+</style>
