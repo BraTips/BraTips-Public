@@ -581,8 +581,6 @@
 [data-theme="dark"] .share-pick-button:hover{border-color:var(--line) !important}
 [data-theme="dark"] .feed-score{color:var(--ink) !important}
 [data-theme="dark"] .team-logo{background:var(--surface) !important}
-[data-theme="dark"] .bot-share-button{border-color:var(--line) !important;background:var(--surface) !important;color:var(--muted) !important}
-[data-theme="dark"] .bot-share-button:hover{border-color:var(--line) !important}
 [data-theme="dark"] .td-selection-chips button{border-color:var(--line) !important;background:var(--surface-2) !important}
 [data-theme="dark"] .dashboard-nav-link:hover,[data-theme="dark"] .dashboard-nav-link.router-link-active{color:var(--muted) !important}
 [data-theme="dark"] .detail-share-button{border-color:var(--line) !important}
