@@ -1,0 +1,220 @@
+From 3186e6ad203cd1e5f223cc0312ed024c8c53baf4 Mon Sep 17 00:00:00 2001
+From: BraTips <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 16:30:55 +0000
+Subject: [PATCH 2/2] NBA/NFL/MLB engine, AI tipsters and free football data
+ (ESPN)
+
+- sports-engine/: Python service using nba_api, nfl_data_py/nflverse, MLB StatsAPI/pybaseball
+  and ESPN schedules/odds; 538-style Elo + scoring model + logistic calibration
+- AI decides NBA/NFL/MLB picks with the same guardrails as football; automatic settlement
+- AI tipster personas compete on leaderboards (labelled AI, excluded from cash rewards)
+- Football switches from Sportmonks to ESPN's free public feed in the existing data shape
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01A6p7SDpXbyfihHTJnazrzs
+---
+ src/App.vue                       |  4 ++
+ src/components/AiTipsterBadge.vue |  5 ++
+ src/router.ts                     |  1 +
+ src/views/MonthlyRankings.vue     |  5 +-
+ src/views/SportPredictions.vue    | 88 +++++++++++++++++++++++++++++++
+ src/views/TipsterDetail.vue       |  3 +-
+ src/views/Tipsters.vue            |  3 +-
+ 7 files changed, 105 insertions(+), 4 deletions(-)
+ create mode 100644 src/components/AiTipsterBadge.vue
+ create mode 100644 src/views/SportPredictions.vue
+
+diff --git a/src/App.vue b/src/App.vue
+index 96fc6c1..84175d3 100644
+--- a/src/App.vue
++++ b/src/App.vue
+@@ -17,6 +17,9 @@
+                 <RouterLink to="/picks">Latest Tips</RouterLink>
+                 <RouterLink to="/predictions">All Predictions</RouterLink>
+                 <RouterLink to="/bet-of-the-day">Bet of the Day</RouterLink>
++                <RouterLink to="/sports/nba">NBA Predictions</RouterLink>
++                <RouterLink to="/sports/nfl">NFL Predictions</RouterLink>
++                <RouterLink to="/sports/mlb">MLB Predictions</RouterLink>
+                 <RouterLink to="/history">Tip History</RouterLink>
+               </div>
+             </transition>
+@@ -86,6 +89,7 @@
+           <RouterLink to="/picks" @click="closeMobile">Latest Tips</RouterLink>
+           <RouterLink to="/predictions" @click="closeMobile">All Predictions</RouterLink>
+           <RouterLink to="/bet-of-the-day" @click="closeMobile">Bet of the Day</RouterLink>
++          <RouterLink to="/sports/nba" @click="closeMobile">NBA · NFL · MLB</RouterLink>
+           <RouterLink to="/tipsters" @click="closeMobile">Tipsters</RouterLink>
+           <RouterLink to="/tipster-rankings" @click="closeMobile">Monthly Rankings</RouterLink>
+           <RouterLink to="/dropping-odds" @click="closeMobile">Dropping Odds</RouterLink>
+diff --git a/src/components/AiTipsterBadge.vue b/src/components/AiTipsterBadge.vue
+new file mode 100644
+index 0000000..b24cd70
+--- /dev/null
++++ b/src/components/AiTipsterBadge.vue
+@@ -0,0 +1,5 @@
++<template>
++  <span v-if="isAi" class="ai-tipster-badge" title="This tipster is run by the BraTipsters AI. Its record is tracked like any tipster's; it does not receive cash rewards.">AI TIPSTER</span>
++</template>
++<script setup lang="ts">defineProps<{ isAi?: boolean }>();</script>
++<style scoped>.ai-tipster-badge{display:inline-block;margin-left:6px;background:#17243b;color:#fff;border-radius:6px;padding:2px 6px;font-size:9px;font-weight:900;letter-spacing:.04em;vertical-align:middle}</style>
+diff --git a/src/router.ts b/src/router.ts
+index a38b8ae..8be1fd2 100644
+--- a/src/router.ts
++++ b/src/router.ts
+@@ -5,6 +5,7 @@ import MemberDashboard from './views/MemberDashboard.vue'; import MemberDashboar
+ const router=createRouter({history:createWebHistory(),scrollBehavior:()=>({top:0}),routes:[{path:'/',component:Home},{path:'/how-to-use',component:InfoPage,props:{title:'How to use BraTipsters',intro:'A practical guide to finding tips, researching matches, following tipsters and understanding tracked results.'}},{path:'/whats-new',component:InfoPage,props:{title:"What's New",intro:'The latest BraTipsters features, product updates, automatic Bet of the Day and improvements.'}},{path:'/faq',component:InfoPage,props:{title:'Frequently Asked Questions',intro:'Answers to common questions about BraTipsters, football tips, results tracking, Premium and tipster performance.'}},{path:'/prediction-trends',component:PredictionTrends},{path:'/tipster-rankings',component:MonthlyRankings},{path:'/about',component:InfoPage,props:{title:'About BraTipsters',intro:'BraTipsters is a football-focused platform built around transparent tips, research tools and measurable tipster performance.'}},{path:'/editorial-policy',component:InfoPage,props:{title:'Editorial Policy',intro:'How BraTipsters prepares, reviews and presents football tips, analysis and editorial content.'}},{path:'/results-tracking-policy',component:InfoPage,props:{title:'Results Tracking Policy',intro:'How published predictions are settled, recorded and displayed on BraTipsters.'}},{path:'/betting-guides',component:InfoPage,props:{title:'Betting Guides',intro:'Plain-language football betting guides covering markets, odds, statistics and responsible decision-making.'}},{path:'/glossary',component:InfoPage,props:{title:'Betting Glossary',intro:'Quick explanations of common football betting and performance terms.'}},{path:'/blog',component:InfoPage,props:{title:'BraTipsters Blog',intro:'Football analysis, product updates, betting education and practical research ideas.'}},{path:'/terms-of-use',component:InfoPage,props:{title:'Terms of Use',intro:'The rules governing use of the BraTipsters website and services.'}},{path:'/privacy-policy',component:InfoPage,props:{title:'Privacy & Cookie Policy',intro:'How BraTipsters handles account information, cookies and service data.'}},{path:'/contact',component:InfoPage,props:{title:'Contact BraTipsters',intro:'Questions, corrections, partnership enquiries or support requests can be directed to the BraTipsters team.'}},{path:'/community',component:Community},{path:'/premium-features',component:PremiumFeatures},{path:'/login',component:Login},{path:'/signup',component:Register},{path:'/tipster-signup',component:TipsterApply},{path:'/tipsters',component:Tipsters},{path:'/tipsters/:username',component:TipsterDetail},{path:'/predictions',component:Picks},{path:'/acca-tips',component:AccaTips},{path:'/over-2-5-tips',component:MarketPredictions,props:{market:'over-2-5'}},{path:'/btts-tips',component:MarketPredictions,props:{market:'btts'}},{path:'/corners-tips',component:MarketPredictions,props:{market:'corners'}},{path:'/double-chance-tips',component:MarketPredictions,props:{market:'double-chance'}},{path:'/picks',component:Picks},{path:'/matches',component:Matches},{path:'/matches/:id',component:MatchDetail},{path:'/dropping-odds',component:DroppingOdds},{path:'/predictions/:id',component:PredictionDetail},{path:'/bet-of-the-day',component:BetOfDay},{path:'/history',component:History},{path:'/subscription',component:Subscription},{path:'/dashboard',component:MemberDashboardLayout,meta:{auth:true},beforeEnter:()=>{const auth=useAuth();return auth.isTipster?'/tipster-dashboard':true},children:[{path:'',component:MemberDashboard},{path:'premium-tips',component:MemberWorkspacePage,props:{title:'My Premium Tips',description:'Premium selections available to your account.',action:'Manage Premium',actionTo:'/subscription'}},{path:'saved-predictions',component:MemberWorkspacePage,props:{title:'Saved Predictions',description:'Your saved football selections and tracked picks.',action:'Browse predictions',actionTo:'/picks'}},{path:'tipsters',component:MemberWorkspacePage,props:{title:'My Tipsters',description:'Discover and follow published tipster profiles.',action:'Browse tipsters',actionTo:'/tipsters'}},{path:'history',component:MemberWorkspacePage,props:{title:'Prediction History',description:'Review your tracked prediction activity and results.',action:'View history',actionTo:'/history'}},{path:'subscription',component:MemberWorkspacePage,props:{title:'Premium Subscription',description:'View and manage your Premium subscription.',action:'Manage subscription',actionTo:'/subscription'}},{path:'reports',component:ReportsPage,props:{variant:'member'}},{path:'settings',component:MemberWorkspacePage,props:{title:'Account Settings',description:'Your member account settings and account information.',action:'Back to overview',actionTo:'/dashboard'}},{path:'notifications',component:MemberWorkspacePage,props:{title:'Notifications',description:'Account, prediction and result updates.',action:'Back to overview',actionTo:'/dashboard'}}]},{path:'/tipster-dashboard',component:TipsterDashboardLayout,meta:{auth:true,tipster:true},beforeEnter:()=>{const auth=useAuth();return auth.isTipster?true:'/dashboard'},children:[{path:'',component:TipsterOverview},{path:'predictions',component:TipsterPredictions},{path:'create-prediction',component:TipsterCreatePrediction},{path:'results',component:TipsterResults},{path:'analytics',component:TipsterAnalytics},{path:'earnings',component:TipsterEarnings},{path:'withdrawals',component:TipsterWithdrawals},{path:'reports',component:ReportsPage,props:{variant:'tipster'}},{path:'premium',component:TipsterPremium},{path:'profile',component:TipsterProfile},{path:'settings',component:TipsterSettings},{path:'notifications',component:TipsterNotifications}]},{path:'/:pathMatch(.*)*',component:NotFound}]});
+ 
+ router.addRoute({path:'/tipster-predictions/:id',component:TipsterPredictionDetail});
++router.addRoute({path:'/sports/:sport(nba|nfl|mlb)',component:()=>import('./views/SportPredictions.vue')});
+ 
+ router.beforeEach((to)=>{
+   const auth=useAuth();
+diff --git a/src/views/MonthlyRankings.vue b/src/views/MonthlyRankings.vue
+index b0f7239..05362d3 100644
+--- a/src/views/MonthlyRankings.vue
++++ b/src/views/MonthlyRankings.vue
+@@ -1,2 +1,3 @@
+-<template><div class="info-page page-animate"><div class="wrap info-wrap"><section class="info-hero"><span class="eyebrow">Performance leaderboard</span><h1>Monthly Tipster Rankings</h1><p>See which approved BraTipsters tipsters delivered the strongest verified results during each month.</p></section><section class="ranking-toolbar"><label>Ranking month <input type="month" v-model="month" @change="load"/></label><span>{{monthLabel}}</span></section><div v-if="loading" class="ranking-empty">Loading monthly rankings…</div><div v-else-if="error" class="error">{{error}} <button class="ghost" @click="load">Try again</button></div><div v-else-if="rows.length" class="ranking-list"><article v-for="(r,i) in rows" :key="r.userId" class="ranking-row"><div class="ranking-place">#{{i+1}}</div><div class="ranking-avatar">{{r.username?.[0]?.toUpperCase()||'T'}}</div><div class="ranking-main"><RouterLink :to="`/tipsters/${encodeURIComponent(r.username)}`"><b>{{r.username}}</b></RouterLink><small>{{r.settled}} settled tips · {{r.wins}} wins · {{r.losses}} losses</small></div><div class="ranking-metric"><span>Win rate</span><b>{{r.winRate.toFixed(1)}}%</b></div><div class="ranking-metric"><span>Profit</span><b :class="r.profit>=0?'positive':'negative'">{{formatProfit(r.profit)}}</b></div><div class="ranking-metric"><span>ROI</span><b>{{r.roi.toFixed(1)}}%</b></div></article></div><div v-else class="ranking-empty">No settled tipster predictions were recorded for this month.</div><p class="ranking-note">Rankings are based on settled predictions recorded by BraTipsters for the selected calendar month. Void predictions do not count toward profit or wins.</p></div></div></template>
+-<script setup lang="ts">import {computed,onMounted,ref} from 'vue';import {RouterLink} from 'vue-router';import {api} from '../services/api';import {formatProfit} from '../utils/formatters';const d=new Date();const month=ref(`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`),rows=ref<any[]>([]),loading=ref(false),error=ref('');const monthLabel=computed(()=>{const [y,m]=month.value.split('-');return new Date(Number(y),Number(m)-1,1).toLocaleDateString(undefined,{month:'long',year:'numeric'})});async function load(){loading.value=true;error.value='';try{rows.value=(await api.get(`/tipsters/rankings?month=${month.value}`)).data||[]}catch(e:any){error.value=e?.message||'Unable to load rankings.'}finally{loading.value=false}}onMounted(load);</script>
++<template><div class="info-page page-animate"><div class="wrap info-wrap"><section class="info-hero"><span class="eyebrow">Performance leaderboard</span><h1>Monthly Tipster Rankings</h1><p>See which approved BraTipsters tipsters delivered the strongest verified results during each month.</p></section><section class="ranking-toolbar"><label>Ranking month <input type="month" v-model="month" @change="load"/></label><span>{{monthLabel}}</span></section><div v-if="loading" class="ranking-empty">Loading monthly rankings…</div><div v-else-if="error" class="error">{{error}} <button class="ghost" @click="load">Try again</button></div><div v-else-if="rows.length" class="ranking-list"><article v-for="(r,i) in rows" :key="r.userId" class="ranking-row"><div class="ranking-place">#{{i+1}}</div><div class="ranking-avatar">{{r.username?.[0]?.toUpperCase()||'T'}}</div><div class="ranking-main"><RouterLink :to="`/tipsters/${encodeURIComponent(r.username)}`"><b>{{r.username}}<AiTipsterBadge :is-ai="r.isAi"/></b></RouterLink><small>{{r.settled}} settled tips · {{r.wins}} wins · {{r.losses}} losses</small></div><div class="ranking-metric"><span>Win rate</span><b>{{r.winRate.toFixed(1)}}%</b></div><div class="ranking-metric"><span>Profit</span><b :class="r.profit>=0?'positive':'negative'">{{formatProfit(r.profit)}}</b></div><div class="ranking-metric"><span>ROI</span><b>{{r.roi.toFixed(1)}}%</b></div></article></div><div v-else class="ranking-empty">No settled tipster predictions were recorded for this month.</div><p class="ranking-note">Rankings are based on settled predictions recorded by BraTipsters for the selected calendar month. Void predictions do not count toward profit or wins.</p></div></div></template>
++<script setup lang="ts">import AiTipsterBadge from '../components/AiTipsterBadge.vue';
++import {computed,onMounted,ref} from 'vue';import {RouterLink} from 'vue-router';import {api} from '../services/api';import {formatProfit} from '../utils/formatters';const d=new Date();const month=ref(`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`),rows=ref<any[]>([]),loading=ref(false),error=ref('');const monthLabel=computed(()=>{const [y,m]=month.value.split('-');return new Date(Number(y),Number(m)-1,1).toLocaleDateString(undefined,{month:'long',year:'numeric'})});async function load(){loading.value=true;error.value='';try{rows.value=(await api.get(`/tipsters/rankings?month=${month.value}`)).data||[]}catch(e:any){error.value=e?.message||'Unable to load rankings.'}finally{loading.value=false}}onMounted(load);</script>
+diff --git a/src/views/SportPredictions.vue b/src/views/SportPredictions.vue
+new file mode 100644
+index 0000000..60f1407
+--- /dev/null
++++ b/src/views/SportPredictions.vue
+@@ -0,0 +1,88 @@
++<template>
++  <div class="pro-page page-animate"><div class="wrap">
++    <section class="sport-hero">
++      <span class="eyebrow">AI predictions</span>
++      <h1>{{ label }} predictions</h1>
++      <p>Moneyline, spread and total picks from Elo ratings and scoring projections, reviewed by the BraTipsters AI analyst.</p>
++      <div class="sport-tabs">
++        <RouterLink v-for="s in sports" :key="s" :to="`/sports/${s}`" :class="{ active: s === sport }">{{ s.toUpperCase() }}</RouterLink>
++        <span class="spacer"></span>
++        <button :class="{ active: horizon === 'daily' }" @click="setHorizon('daily')">Today</button>
++        <button :class="{ active: horizon === 'weekly' }" @click="setHorizon('weekly')">This week</button>
++      </div>
++    </section>
++
++    <div v-if="loading" class="pro-panel">Loading {{ label }} games…</div>
++    <EmptyState v-else-if="!games.length" :title="`No ${label} games right now`" message="Check back on game days. Off-season sports show no games." icon="◷" />
++    <div v-else class="sport-grid">
++      <article v-for="g in games" :key="g._id" class="pro-panel sport-game">
++        <header>
++          <small>{{ new Date(g.kickoff).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) }}</small>
++          <span :class="['status', g.status]">{{ g.status === 'finished' ? 'FINAL' : g.status.toUpperCase() }}</span>
++        </header>
++        <div class="teams">
++          <div><TeamLogo :src="g.away?.logo" :name="g.away?.name" /><b>{{ g.away?.name }}</b><strong v-if="g.status !== 'scheduled'">{{ g.awayScore ?? '' }}</strong></div>
++          <span class="at">@</span>
++          <div><TeamLogo :src="g.home?.logo" :name="g.home?.name" /><b>{{ g.home?.name }}</b><strong v-if="g.status !== 'scheduled'">{{ g.homeScore ?? '' }}</strong></div>
++        </div>
++        <div v-if="g.projection" class="projection">Projected {{ g.projection.projAway?.toFixed?.(0) }}–{{ g.projection.projHome?.toFixed?.(0) }} · Home win {{ Math.round((g.projection.homeWinProb || 0) * 100) }}%</div>
++        <div v-for="p in g.predictions" :key="p._id" class="pick">
++          <div class="pick-head">
++            <span v-if="p.isPremium" class="premium-badge">PREMIUM</span><span v-else class="free-badge">FREE PICK</span>
++            <span v-if="p.status !== 'published'" :class="['result-badge', p.status]">{{ p.status.toUpperCase() }}</span>
++          </div>
++          <template v-if="p.locked"><b>Selection locked</b><RouterLink to="/subscription" class="ghost">View plans</RouterLink></template>
++          <template v-else>
++            <div class="pick-line"><b>{{ p.prediction }}</b><span>@ {{ formatOdds(p.odds) }}</span><span v-if="p.confidence" class="muted">{{ p.confidence }}%</span></div>
++            <p class="muted">{{ p.analysis }}</p>
++            <AiInsight :prediction="p" />
++          </template>
++        </div>
++        <p v-if="!g.predictions.length && g.status === 'scheduled'" class="muted small">No pick published for this game.</p>
++      </article>
++    </div>
++  </div></div>
++</template>
++
++<script setup lang="ts">
++import { computed, ref, watch } from 'vue';
++import { RouterLink, useRoute } from 'vue-router';
++import { api } from '../services/api';
++import TeamLogo from '../components/TeamLogo.vue';
++import EmptyState from '../components/EmptyState.vue';
++import AiInsight from '../components/AiInsight.vue';
++import { formatOdds } from '../utils/formatters';
++import { useToast } from '../composables/feedback';
++
++const route = useRoute(), { show: toast } = useToast();
++const sports = ['nba', 'nfl', 'mlb'];
++const sport = computed(() => String(route.params.sport || 'nba').toLowerCase());
++const label = computed(() => sport.value.toUpperCase());
++const horizon = ref<'daily' | 'weekly'>('daily');
++const games = ref<any[]>([]), loading = ref(true);
++
++async function load() {
++  loading.value = true;
++  try { games.value = (await api.get(`/sports/${sport.value}/games?horizon=${horizon.value}`)).data || []; }
++  catch { games.value = []; toast(`${label.value} predictions could not be loaded.`, 'error', label.value); }
++  finally { loading.value = false; }
++}
++function setHorizon(h: 'daily' | 'weekly') { horizon.value = h; load(); }
++watch(sport, load, { immediate: true });
++</script>
++
++<style scoped>
++.sport-hero{padding:28px 0 18px}.sport-hero h1{margin:6px 0}
++.sport-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
++.sport-tabs a,.sport-tabs button{border:1px solid #dfe5ed;border-radius:10px;padding:8px 14px;font-weight:900;font-size:13px;background:#fff;color:#17243b;cursor:pointer;text-decoration:none}
++.sport-tabs .active{background:#17243b;color:#fff;border-color:#17243b}.spacer{flex:1}
++.sport-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-bottom:30px}
++.sport-game header{display:flex;justify-content:space-between;align-items:center;font-size:12px}
++.status{font-weight:900;font-size:10px;color:#6b778c}.status.live{color:#ed275f}
++.teams{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:12px 0}
++.teams>div{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:13px}.teams strong{font-size:20px}.at{color:#6b778c;font-weight:900}
++.projection{font-size:12px;color:#4f5d73;text-align:center;margin-bottom:8px}
++.pick{border-top:1px solid #eef1f5;padding-top:10px;margin-top:10px}.pick-head{display:flex;gap:6px;margin-bottom:6px}
++.pick-line{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.pick p{font-size:13px;margin:6px 0 0}
++.free-badge{font-size:10px;font-weight:900;color:#1d6b3a;background:#eaf7ef;border-radius:6px;padding:3px 7px}
++</style>
+diff --git a/src/views/TipsterDetail.vue b/src/views/TipsterDetail.vue
+index 8889c57..749c8f4 100644
+--- a/src/views/TipsterDetail.vue
++++ b/src/views/TipsterDetail.vue
+@@ -7,7 +7,7 @@
+         <div class="pro-profile-hero">
+           <div class="pro-profile-main">
+             <div class="profile-big">{{ profile.username?.[0]?.toUpperCase() }}</div>
+-            <div><span class="eyebrow">Verified performance profile</span><h1>@{{ profile.username }}</h1><p>{{ profile.bio || 'Football analysis and transparent prediction history.' }}</p><div class="profile-actions"><RouterLink v-if="isOwnProfile" class="btn" to="/tipster-dashboard/profile">Edit Profile</RouterLink><button v-else class="btn" @click="toggleFollow">{{ following ? 'Following ✓' : 'Follow tipster' }}</button><RouterLink class="ghost" to="/history">Public history</RouterLink></div></div>
++            <div><span class="eyebrow">{{ profile.isAi ? 'AI tipster · tracked performance' : 'Verified performance profile' }}</span><h1>@{{ profile.username }}<AiTipsterBadge :is-ai="profile.isAi"/></h1><p>{{ profile.bio || 'Football analysis and transparent prediction history.' }}</p><div class="profile-actions"><RouterLink v-if="isOwnProfile" class="btn" to="/tipster-dashboard/profile">Edit Profile</RouterLink><button v-else class="btn" @click="toggleFollow">{{ following ? 'Following ✓' : 'Follow tipster' }}</button><RouterLink class="ghost" to="/history">Public history</RouterLink></div></div>
+           </div>
+           <div class="profile-record"><span>Current streak</span><b>{{ profile.currentStreak || 0 }}</b><small>Best {{ profile.longestStreak || 0 }}</small></div>
+         </div>
+@@ -36,6 +36,7 @@
+   </div>
+ </template>
+ <script setup lang="ts">
++import AiTipsterBadge from '../components/AiTipsterBadge.vue';
+ import { computed, ref, watch } from 'vue';
+ import { RouterLink, useRoute, useRouter } from 'vue-router';
+ import {useConfirm,useToast} from '../composables/feedback';
+diff --git a/src/views/Tipsters.vue b/src/views/Tipsters.vue
+index c142909..6fd3e3d 100644
+--- a/src/views/Tipsters.vue
++++ b/src/views/Tipsters.vue
+@@ -24,7 +24,7 @@
+       <div v-else-if="filtered.length" class="tip-card-grid">
+         <RouterLink v-for="(t,i) in filtered" :key="t._id" :to="`/tipsters/${encodeURIComponent(t.username)}`" class="tip-pro-card">
+           <div v-if="i===0" class="rank-ribbon">🏆 TOP PERFORMER</div>
+-          <div class="tip-card-head"><div class="tip-photo"> <img v-if="t.profilePhoto" :src="t.profilePhoto" :alt="t.username"/><span v-else>{{t.username?.[0]?.toUpperCase()}}</span></div><div class="tip-card-name"><b>{{t.username}}</b><small>{{t.country || 'Football tipster'}}</small><div class="mini-form" :title="(t.wins||0)+' wins, '+(t.losses||0)+' losses'"><span v-for="(s,j) in streak(t)" :key="j" :class="s==='W'?'w':'l'">{{s}}</span></div></div><span class="rank-number">#{{i+1}}</span></div>
++          <div class="tip-card-head"><div class="tip-photo"> <img v-if="t.profilePhoto" :src="t.profilePhoto" :alt="t.username"/><span v-else>{{t.username?.[0]?.toUpperCase()}}</span></div><div class="tip-card-name"><b>{{t.username}}<AiTipsterBadge :is-ai="t.isAi"/></b><small>{{t.country || 'Football tipster'}}</small><div class="mini-form" :title="(t.wins||0)+' wins, '+(t.losses||0)+' losses'"><span v-for="(s,j) in streak(t)" :key="j" :class="s==='W'?'w':'l'">{{s}}</span></div></div><span class="rank-number">#{{i+1}}</span></div>
+           <div class="tip-live"><span class="live-dot"></span>{{t.totalTips ? `${t.totalTips} tracked tips` : 'New tipster'}}<b v-if="Number(t.currentStreak||0)>0">{{t.currentStreak}} WIN STREAK</b></div>
+           <div class="tip-main-kpi"><div><span>Profit</span><strong :class="Number(t.profit||0)>=0?'positive':'negative'">{{formatProfit(t.profit)}}</strong></div><div><span>ROI</span><strong :class="Number(t.roi||0)>=0?'positive':'negative'">{{Number(t.roi||0).toFixed(1)}}%</strong></div></div>
+           <div class="tip-stats-grid"><div><span>Win rate</span><b>{{rate(t)}}%</b></div><div><span>Wins</span><b>{{t.wins||0}}</b></div><div><span>Losses</span><b>{{t.losses||0}}</b></div><div><span>Best streak</span><b>{{t.longestStreak||0}}</b></div></div>
+@@ -36,6 +36,7 @@
+   </div>
+ </template>
+ <script setup lang="ts">
++import AiTipsterBadge from '../components/AiTipsterBadge.vue';
+ import { computed, onMounted, ref } from 'vue';
+ import { RouterLink } from 'vue-router';
+ import { api } from '../services/api';
+-- 
+2.43.0
+
