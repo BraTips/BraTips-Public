@@ -24,7 +24,7 @@
       <div v-else-if="filtered.length" class="tip-card-grid">
         <RouterLink v-for="(t,i) in filtered" :key="t._id" :to="`/tipsters/${encodeURIComponent(t.username)}`" class="tip-pro-card">
           <div v-if="i===0" class="rank-ribbon">🏆 TOP PERFORMER</div>
-          <div class="tip-card-head"><div class="tip-photo"> <img v-if="t.profilePhoto" :src="t.profilePhoto" :alt="t.username"/><span v-else>{{t.username?.[0]?.toUpperCase()}}</span></div><div class="tip-card-name"><b>{{t.username}}</b><small>{{t.country || 'Football tipster'}}</small><div class="mini-form" :title="(t.wins||0)+' wins, '+(t.losses||0)+' losses'"><span v-for="(s,j) in streak(t)" :key="j" :class="s==='W'?'w':'l'">{{s}}</span></div></div><span class="rank-number">#{{i+1}}</span></div>
+          <div class="tip-card-head"><div class="tip-photo"> <img v-if="t.profilePhoto" :src="t.profilePhoto" :alt="t.username"/><span v-else>{{t.username?.[0]?.toUpperCase()}}</span></div><div class="tip-card-name"><b>{{t.username}}<AiTipsterBadge :is-ai="t.isAi"/></b><small>{{t.country || 'Football tipster'}}</small><div class="mini-form" :title="(t.wins||0)+' wins, '+(t.losses||0)+' losses'"><span v-for="(s,j) in streak(t)" :key="j" :class="s==='W'?'w':'l'">{{s}}</span></div></div><span class="rank-number">#{{i+1}}</span></div>
           <div class="tip-live"><span class="live-dot"></span>{{t.totalTips ? `${t.totalTips} tracked tips` : 'New tipster'}}<b v-if="Number(t.currentStreak||0)>0">{{t.currentStreak}} WIN STREAK</b></div>
           <div class="tip-main-kpi"><div><span>Profit</span><strong :class="Number(t.profit||0)>=0?'positive':'negative'">{{formatProfit(t.profit)}}</strong></div><div><span>ROI</span><strong :class="Number(t.roi||0)>=0?'positive':'negative'">{{Number(t.roi||0).toFixed(1)}}%</strong></div></div>
           <div class="tip-stats-grid"><div><span>Win rate</span><b>{{rate(t)}}%</b></div><div><span>Wins</span><b>{{t.wins||0}}</b></div><div><span>Losses</span><b>{{t.losses||0}}</b></div><div><span>Best streak</span><b>{{t.longestStreak||0}}</b></div></div>
@@ -36,6 +36,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import AiTipsterBadge from '../components/AiTipsterBadge.vue';
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '../services/api';

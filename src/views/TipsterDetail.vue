@@ -7,7 +7,7 @@
         <div class="pro-profile-hero">
           <div class="pro-profile-main">
             <div class="profile-big">{{ profile.username?.[0]?.toUpperCase() }}</div>
-            <div><span class="eyebrow">Verified performance profile</span><h1>@{{ profile.username }}</h1><p>{{ profile.bio || 'Football analysis and transparent prediction history.' }}</p><div class="profile-actions"><RouterLink v-if="isOwnProfile" class="btn" to="/tipster-dashboard/profile">Edit Profile</RouterLink><button v-else class="btn" @click="toggleFollow">{{ following ? 'Following ✓' : 'Follow tipster' }}</button><RouterLink class="ghost" to="/history">Public history</RouterLink></div></div>
+            <div><span class="eyebrow">{{ profile.isAi ? 'AI tipster · tracked performance' : 'Verified performance profile' }}</span><h1>@{{ profile.username }}<AiTipsterBadge :is-ai="profile.isAi"/></h1><p>{{ profile.bio || 'Football analysis and transparent prediction history.' }}</p><div class="profile-actions"><RouterLink v-if="isOwnProfile" class="btn" to="/tipster-dashboard/profile">Edit Profile</RouterLink><button v-else class="btn" @click="toggleFollow">{{ following ? 'Following ✓' : 'Follow tipster' }}</button><RouterLink class="ghost" to="/history">Public history</RouterLink></div></div>
           </div>
           <div class="profile-record"><span>Current streak</span><b>{{ profile.currentStreak || 0 }}</b><small>Best {{ profile.longestStreak || 0 }}</small></div>
         </div>
@@ -36,6 +36,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import AiTipsterBadge from '../components/AiTipsterBadge.vue';
 import { computed, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import {useConfirm,useToast} from '../composables/feedback';

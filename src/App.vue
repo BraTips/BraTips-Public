@@ -17,6 +17,9 @@
                 <RouterLink to="/picks">Latest Tips</RouterLink>
                 <RouterLink to="/predictions">All Predictions</RouterLink>
                 <RouterLink to="/bet-of-the-day">Bet of the Day</RouterLink>
+                <RouterLink to="/sports/nba">NBA Predictions</RouterLink>
+                <RouterLink to="/sports/nfl">NFL Predictions</RouterLink>
+                <RouterLink to="/sports/mlb">MLB Predictions</RouterLink>
                 <RouterLink to="/history">Tip History</RouterLink>
               </div>
             </transition>
@@ -86,6 +89,7 @@
           <RouterLink to="/picks" @click="closeMobile">Latest Tips</RouterLink>
           <RouterLink to="/predictions" @click="closeMobile">All Predictions</RouterLink>
           <RouterLink to="/bet-of-the-day" @click="closeMobile">Bet of the Day</RouterLink>
+          <RouterLink to="/sports/nba" @click="closeMobile">NBA · NFL · MLB</RouterLink>
           <RouterLink to="/tipsters" @click="closeMobile">Tipsters</RouterLink>
           <RouterLink to="/tipster-rankings" @click="closeMobile">Monthly Rankings</RouterLink>
           <RouterLink to="/dropping-odds" @click="closeMobile">Dropping Odds</RouterLink>
