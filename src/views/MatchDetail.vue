@@ -69,7 +69,7 @@
               <div class="selected-pick-odds"><span>Tipster odds</span><strong>{{ selectedPrediction.locked ? 'Locked' : price(selectedPrediction.odds) }}</strong></div>
             </div>
             <div v-if="!selectedPrediction.locked" class="selected-pick-reasoning">
-              <div><span class="eyebrow">Why this pick?</span><p>{{ selectedPrediction.analysis || 'The tipster did not publish additional reasoning for this selection.' }}</p></div>
+              <div><span class="eyebrow">Why this pick?</span><p>{{ selectedPrediction.analysis || 'The tipster did not publish additional reasoning for this selection.' }}</p><AiInsight :prediction="selectedPrediction"/></div>
               <div class="selected-pick-meta">
                 <div><span>Confidence</span><b>{{ selectedPrediction.confidence || '—' }}{{ selectedPrediction.confidence ? '%' : '' }}</b></div>
                 <div><span>Quoted odds</span><b>{{ price(selectedPrediction.odds) }}</b></div>
@@ -152,6 +152,7 @@
 </template>
 
 <script setup lang="ts">
+import AiInsight from '../components/AiInsight.vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { api } from '../services/api';
