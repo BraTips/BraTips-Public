@@ -51,6 +51,9 @@
           <header class="mx-group-head">
             <span class="mx-league-logo"><img v-if="g.logo" :src="g.logo" alt="" loading="lazy" /></span>
             <span class="mx-group-name"><b>{{ g.name }}</b><small v-if="g.country">{{ g.country }}</small></span>
+            <button v-if="auth.isLoggedIn && g.id !== 'other'" type="button" class="mx-star" :class="{ on: favs.isLeague(g.id) }" :aria-pressed="favs.isLeague(g.id)" :aria-label="favs.isLeague(g.id) ? `Stop following ${g.name}` : `Follow ${g.name}`" @click="toggleFav('league', { _id: g.id, name: g.name, logo: g.logo })">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            </button>
             <span class="mx-group-count">{{ g.matches.length }}</span>
           </header>
           <div class="mx-cols mx-hide-sm" aria-hidden="true"><span></span><span></span><span class="mx-cols-odds"><i>1</i><i>X</i><i>2</i></span><span>Our pick</span></div>
@@ -62,8 +65,8 @@
               <template v-else>{{ clock(m.kickoff) }}</template>
             </span>
             <span class="mx-teams">
-              <span class="mx-team" :class="teamClass(m, 'home')"><TeamLogo :src="m.homeTeamId?.logo" :name="m.homeTeamId?.name" size="xs" /><b>{{ m.homeTeamId?.name }}</b><em v-if="m.status !== 'scheduled' && m.status !== 'postponed'" class="num">{{ m.homeScore }}</em></span>
-              <span class="mx-team" :class="teamClass(m, 'away')"><TeamLogo :src="m.awayTeamId?.logo" :name="m.awayTeamId?.name" size="xs" /><b>{{ m.awayTeamId?.name }}</b><em v-if="m.status !== 'scheduled' && m.status !== 'postponed'" class="num">{{ m.awayScore }}</em></span>
+              <span class="mx-team" :class="teamClass(m, 'home')"><TeamLogo :src="m.homeTeamId?.logo" :name="m.homeTeamId?.name" size="xs" /><b>{{ m.homeTeamId?.name }}</b><i v-if="favs.isTeam(m.homeTeamId?._id)" class="mx-fav" aria-label="Following"></i><em v-if="m.status !== 'scheduled' && m.status !== 'postponed'" class="num">{{ m.homeScore }}</em></span>
+              <span class="mx-team" :class="teamClass(m, 'away')"><TeamLogo :src="m.awayTeamId?.logo" :name="m.awayTeamId?.name" size="xs" /><b>{{ m.awayTeamId?.name }}</b><i v-if="favs.isTeam(m.awayTeamId?._id)" class="mx-fav" aria-label="Following"></i><em v-if="m.status !== 'scheduled' && m.status !== 'postponed'" class="num">{{ m.awayScore }}</em></span>
             </span>
             <span class="mx-odds mx-hide-sm">
               <template v-if="m.odds">
@@ -103,8 +106,16 @@ import { api } from '../services/api';
 import TeamLogo from '../components/TeamLogo.vue';
 import Pagination from '../components/Pagination.vue';
 import { scrollToList } from '../composables/pagination';
+import { useAuth } from '../stores/auth';
+import { useFavorites } from '../stores/favorites';
+import { useToast } from '../composables/feedback';
 
-const route = useRoute(), router = useRouter();
+const route = useRoute(), router = useRouter(), auth = useAuth(), favs = useFavorites(), { show: toast } = useToast();
+if (auth.isLoggedIn) favs.load();
+async function toggleFav(type: 'team' | 'league', item: any) {
+  try { const on = await favs.toggle(type, item); toast(on ? `Following ${item.name}. We'll alert you when picks are published.` : `Stopped following ${item.name}.`, 'success', 'Following'); }
+  catch (e: any) { toast(e?.message || 'Could not update.', 'error', 'Following'); }
+}
 const perPage = 40;
 const statuses = [{ v: 'all', l: 'All' }, { v: 'live', l: 'Live' }, { v: 'scheduled', l: 'Upcoming' }, { v: 'finished', l: 'Results' }] as const;
 
@@ -213,6 +224,11 @@ onUnmounted(() => { if (timer) window.clearTimeout(timer); });
 .mx-group-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: 1; }
 .mx-group-name b { font-weight: 700; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mx-group-name small { color: var(--muted); font-size: 12.5px; }
+.mx-star { width: 30px; height: 30px; border-radius: 8px; border: 0; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.mx-star svg { fill: none; }
+.mx-star:hover { color: var(--ink); background: var(--surface); }
+.mx-star.on { color: var(--gold); } .mx-star.on svg { fill: currentColor; }
+.mx-fav { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); flex: none; }
 .mx-group-count { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .mx-cols, .mx-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 186px minmax(150px, 220px) 16px; gap: 16px; align-items: center; padding: 0 18px; }

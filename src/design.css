@@ -210,7 +210,7 @@ table { border-collapse: collapse; }
 /* ---------- pick rows (the core list unit) ---------- */
 .bt-list { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); overflow: hidden; }
 .bt-row {
-  display: grid; grid-template-columns: 74px minmax(0, 1fr) minmax(170px, 230px) 76px; align-items: center; gap: 16px;
+  display: grid; grid-template-columns: 74px minmax(0, 1fr) minmax(170px, 230px) 76px 32px; align-items: center; gap: 16px;
   padding: 14px 18px; border-top: 1px solid var(--line-soft); text-decoration: none; color: var(--ink);
 }
 .bt-row:first-child { border-top: 0; }
@@ -233,6 +233,11 @@ a.bt-row:hover { background: var(--surface-2); }
 .bt-odds b { display: block; font: 800 26px/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .bt-odds small { font-size: 11.5px; color: var(--muted); }
 .bt-odds.won b { color: var(--pitch); } .bt-odds.lost b { color: var(--loss); }
+/* Add-to-slip toggle at the end of a pick row */
+.bt-add { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.bt-add:hover { border-color: var(--ink); }
+.bt-add.on { background: var(--pitch); border-color: var(--pitch); color: #fff; }
+.bt-add-space { width: 32px; }
 .bt-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line-soft); white-space: nowrap; }
 .bt-chip.ai { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .bt-chip.premium { background: var(--gold-soft); color: var(--gold); border-color: color-mix(in srgb, var(--gold) 35%, transparent); }
@@ -243,7 +248,8 @@ a.bt-row:hover { background: var(--surface-2); }
 @media (prefers-reduced-motion: no-preference) { .bt-live-dot { animation: btPulse 1.6s ease-in-out infinite; } }
 @keyframes btPulse { 50% { opacity: .35; } }
 @media (max-width: 720px) {
-  .bt-row { grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-areas: "time fixture odds" "time pick odds"; gap: 4px 12px; padding: 13px 14px; }
+  .bt-row { grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-areas: "time fixture odds" "time pick add"; gap: 4px 12px; padding: 13px 14px; }
+  .bt-add { grid-area: add; justify-self: end; width: 30px; height: 30px; } .bt-add-space { display: none; }
   .bt-row-time { grid-area: time; align-self: start; } .bt-row-time b { font-size: 17px; }
   .bt-fixture { grid-area: fixture; } .bt-pick { grid-area: pick; } .bt-odds { grid-area: odds; }
   .bt-pick-label { display: none; }
@@ -325,3 +331,9 @@ a.bt-row:hover { background: var(--surface-2); }
 .bt-list:has(> .bt-table) { overflow-x: auto; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* ---------- self-set break screen ---------- */
+.bt-break { max-width: 640px; padding-top: 64px; padding-bottom: 64px; text-align: center; }
+.bt-break h1 { font: 900 clamp(40px, 6vw, 64px)/1 var(--font-display); text-transform: uppercase; margin: 0 0 14px; }
+.bt-break p { color: var(--muted); margin: 0 auto 10px; }
+.bt-break .ghost { display: inline-block; margin-top: 14px; }

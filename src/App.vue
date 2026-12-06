@@ -36,8 +36,9 @@
                 <div class="bt-account-head"><b>{{ auth.user.name }}</b><small>{{ auth.isTipster ? 'Tipster account' : 'Member account' }}</small></div>
                 <RouterLink :to="auth.isTipster ? '/tipster-dashboard' : '/dashboard'">{{ auth.isTipster ? 'Tipster dashboard' : 'My dashboard' }}</RouterLink>
                 <RouterLink v-if="auth.isTipster && auth.user?.username" :to="`/tipsters/${encodeURIComponent(auth.user.username)}`">Public profile</RouterLink>
+                <RouterLink to="/my-bets">My bets</RouterLink>
                 <RouterLink to="/subscription">Subscription</RouterLink>
-                <RouterLink to="/history">Results history</RouterLink>
+                <RouterLink to="/results">Results</RouterLink>
                 <button type="button" class="bt-dropdown-btn" @click="handleLogout">Log out</button>
               </div>
             </div>
@@ -50,9 +51,18 @@
       </div>
     </header>
 
-    <main id="main"><RouterView /></main>
+    <main id="main">
+      <section v-if="breakBlocks" class="wrap bt-break" aria-live="polite">
+        <h1>You're taking a break</h1>
+        <p>Picks are hidden until {{ breakEnds }}. You set this yourself, and it can't be ended early.</p>
+        <p>If betting has stopped being fun, talk to someone you trust or a counsellor.</p>
+        <RouterLink to="/matches" class="ghost">Go to live scores</RouterLink>
+      </section>
+      <RouterView v-else />
+    </main>
     <BrandedConfirmModal />
     <BrandedToast />
+    <BetSlip v-if="!minimalChrome" />
 
     <footer v-if="!minimalChrome" class="bt-footer">
       <div class="wrap bt-footer-grid">
@@ -72,6 +82,7 @@
             <li><RouterLink to="/bet-of-the-day">Bet of the Day</RouterLink></li>
             <li><RouterLink to="/acca-tips">Accumulators</RouterLink></li>
             <li><RouterLink to="/sports/nba">NBA, NFL and MLB</RouterLink></li>
+            <li><RouterLink to="/results">Our results</RouterLink></li>
             <li><RouterLink to="/history">Results history</RouterLink></li>
             <li><a href="/preview">Match previews</a></li>
           </ul>
@@ -127,6 +138,7 @@
         <div class="bt-sheet-grid">
           <RouterLink to="/premium-features">Premium</RouterLink>
           <RouterLink v-if="auth.isLoggedIn" :to="auth.isTipster ? '/tipster-dashboard' : '/dashboard'">My dashboard</RouterLink>
+          <RouterLink v-if="auth.isLoggedIn" to="/my-bets">My bets</RouterLink>
           <RouterLink to="/faq">FAQ</RouterLink>
           <RouterLink to="/how-to-use">How to use</RouterLink>
         </div>
@@ -144,10 +156,18 @@ import { useAuth } from './stores/auth';
 import NotificationBell from './components/NotificationBell.vue';
 import BrandedConfirmModal from './components/BrandedConfirmModal.vue';
 import BrandedToast from './components/BrandedToast.vue';
+import BetSlip from './components/BetSlip.vue';
+import { useSafety } from './stores/safety';
 import { socialLinks } from './config/socialLinks';
 
 const auth = useAuth();
 const route = useRoute();
+const safety = useSafety();
+// Pages that show picks are replaced by a break screen while a self-set break runs.
+const PICK_PAGES = /^\/(picks|predictions|bet-of-the-day|acca-tips|over-2-5-tips|btts-tips|corners-tips|double-chance-tips|sports\/|tipster-predictions)/;
+const breakBlocks = computed(() => safety.onBreak && PICK_PAGES.test(route.path));
+const breakEnds = computed(() => safety.breakUntil ? new Date(safety.breakUntil).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '');
+watch(() => auth.isLoggedIn, (v) => { if (v) safety.refresh(); else safety.reset(); }, { immediate: true });
 const router = useRouter();
 const year = new Date().getFullYear();
 const social = Object.entries(socialLinks).map(([k, href]) => ({ label: k[0].toUpperCase() + k.slice(1), href }));
@@ -160,6 +180,7 @@ const menus = [
     { to: '/acca-tips', label: 'Accumulators' },
     { to: '/over-2-5-tips', label: 'Over 2.5 goals' },
     { to: '/btts-tips', label: 'Both teams to score' },
+    { to: '/results', label: 'Our results', hint: 'Profit, win rate and every settled pick' },
     { to: '/history', label: 'Results history' }
   ] },
   { key: 'sports', label: 'Sports', items: [

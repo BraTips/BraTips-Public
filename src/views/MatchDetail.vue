@@ -6,14 +6,14 @@
         <div v-if="match" class="md-score">
           <p class="md-meta"><img v-if="match.leagueId?.logo" :src="match.leagueId.logo" alt="" /><b>{{ leagueName }}</b><span>{{ kickoffDay }}</span></p>
           <div class="md-teams">
-            <div class="md-team"><TeamLogo :src="home.logo" :name="home.name" size="lg" /><strong>{{ home.name }}</strong></div>
+            <div class="md-team"><TeamLogo :src="home.logo" :name="home.name" size="lg" /><strong>{{ home.name }}</strong><button v-if="auth.isLoggedIn && home._id" type="button" class="md-follow" :class="{ on: favs.isTeam(home._id) }" :aria-pressed="favs.isTeam(home._id)" @click="followTeam(home)">{{ favs.isTeam(home._id) ? 'Following' : 'Follow' }}</button></div>
             <div class="md-center" :class="match.status">
               <span class="md-status"><i v-if="match.status === 'live'" class="bt-live-dot"></i>{{ statusText }}</span>
               <b v-if="isPlayed" class="md-nums"><span>{{ match.homeScore ?? 0 }}</span><i>–</i><span>{{ match.awayScore ?? 0 }}</span></b>
               <b v-else class="md-nums md-clock">{{ time(match.kickoff) }}</b>
               <small v-if="match.venue?.name">{{ match.venue.name }}</small>
             </div>
-            <div class="md-team"><TeamLogo :src="away.logo" :name="away.name" size="lg" /><strong>{{ away.name }}</strong></div>
+            <div class="md-team"><TeamLogo :src="away.logo" :name="away.name" size="lg" /><strong>{{ away.name }}</strong><button v-if="auth.isLoggedIn && away._id" type="button" class="md-follow" :class="{ on: favs.isTeam(away._id) }" :aria-pressed="favs.isTeam(away._id)" @click="followTeam(away)">{{ favs.isTeam(away._id) ? 'Following' : 'Follow' }}</button></div>
           </div>
           <div v-if="oneXTwo.length" class="md-prices">
             <div v-for="(x, i) in oneXTwo" :key="x.k" class="md-price"><span>{{ x.k }} <em>{{ x.l }}</em></span><b class="num">{{ x.o ? price(x.o.value) : '–' }}</b><small v-if="implied[i]">{{ implied[i] }}% implied</small></div>
@@ -151,8 +151,17 @@ import TeamLogo from '../components/TeamLogo.vue';
 import FormList from '../components/FormList.vue';
 import EmptyState from '../components/EmptyState.vue';
 import { formatDate, formatOdds, formatTime } from '../utils/formatters';
+import { useAuth } from '../stores/auth';
+import { useFavorites } from '../stores/favorites';
+import { useToast } from '../composables/feedback';
 
 const route = useRoute();
+const auth = useAuth(), favs = useFavorites(), { show: toast } = useToast();
+if (auth.isLoggedIn) favs.load();
+async function followTeam(t: any) {
+  try { const on = await favs.toggle('team', { _id: t._id, name: t.name, logo: t.logo }); toast(on ? `Following ${t.name}. We'll alert you when picks are published.` : `Stopped following ${t.name}.`, 'success', 'Following'); }
+  catch (e: any) { toast(e?.message || 'Could not update.', 'error', 'Following'); }
+}
 const match = ref<any>(null);
 const odds = ref<any[]>([]);
 const predictions = ref<any[]>([]);
@@ -231,6 +240,9 @@ onUnmounted(() => { if (refreshTimer) window.clearInterval(refreshTimer); });
 .md-team { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; min-width: 0; }
 .md-team strong { font: 800 clamp(18px, 2.6vw, 28px)/1.05 var(--font-display); text-transform: uppercase; letter-spacing: .01em; }
 .md-team :deep(.team-logo) { width: 72px; height: 72px; background: rgba(255,255,255,.95); border-radius: 50%; padding: 8px; }
+.md-follow { border: 1px solid rgba(255,255,255,.3); background: none; color: #fff; border-radius: 99px; padding: 4px 12px; font: 600 12.5px var(--font-body); cursor: pointer; }
+.md-follow:hover { border-color: #fff; }
+.md-follow.on { background: var(--gold); border-color: var(--gold); color: #0e1a30; }
 .md-center { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 150px; }
 .md-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.1); }
 .md-center.live .md-status { background: var(--signal); }

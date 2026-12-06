@@ -29,6 +29,10 @@
       <small v-if="!p.locked && p.confidence">{{ Math.round(p.confidence) }}% conf.</small>
       <small v-else-if="p.locked">locked</small>
     </div>
+    <button v-if="canAdd" type="button" class="bt-add" :class="{ on: inSlip }" :aria-pressed="inSlip" :aria-label="inSlip ? 'Remove from bet slip' : 'Add to bet slip'" @click.prevent.stop="slip.toggle(legFromPrediction(p))">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path v-if="inSlip" d="m2.5 7.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path v-else d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <span v-else class="bt-add-space" aria-hidden="true"></span>
   </RouterLink>
 </template>
 
@@ -37,6 +41,7 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import TeamLogo from './TeamLogo.vue';
 import { formatOdds } from '../utils/formatters';
+import { legFromPrediction, useSlip } from '../stores/slip';
 
 const props = defineProps<{ p: any }>();
 const m = computed(() => props.p?.matchId || {});
@@ -53,5 +58,9 @@ const day = computed(() => {
   const today = new Date(); const diff = Math.round((new Date(d.toDateString()).getTime() - new Date(today.toDateString()).getTime()) / 86400000);
   return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : diff === -1 ? 'Yesterday' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 });
+const slip = useSlip();
+const inSlip = computed(() => slip.has(String(props.p?._id)));
+// Only open picks can go on a slip: published, visible to this member, and not yet kicked off.
+const canAdd = computed(() => props.p?.status === 'published' && !props.p?.locked && Number(props.p?.odds) > 1 && (!kickoff.value || new Date(kickoff.value).getTime() > Date.now()));
 const link = computed(() => props.p?.tipsterId ? `/tipster-predictions/${props.p._id}` : `/predictions/${props.p._id}`);
 </script>

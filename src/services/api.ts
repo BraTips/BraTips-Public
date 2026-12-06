@@ -75,7 +75,7 @@ async function request(path:string, options:RequestInit={}, cache=true){
   }
 }
 
-export const api={get:(p:string)=>request(p),post:(p:string,b:any)=>{clearPublicCache();return request(p,{method:'POST',body:JSON.stringify(b)},false)},patch:(p:string,b:any)=>{clearPublicCache();return request(p,{method:'PATCH',body:JSON.stringify(b)},false)},delete:(p:string)=>{clearPublicCache();return request(p,{method:'DELETE'},false)},
+export const api={get:(p:string)=>request(p),put:(p:string,b:any)=>{clearPublicCache();return request(p,{method:'PUT',body:JSON.stringify(b)},false)},post:(p:string,b:any)=>{clearPublicCache();return request(p,{method:'POST',body:JSON.stringify(b)},false)},patch:(p:string,b:any)=>{clearPublicCache();return request(p,{method:'PATCH',body:JSON.stringify(b)},false)},delete:(p:string)=>{clearPublicCache();return request(p,{method:'DELETE'},false)},
   /**
    * Stale-while-revalidate GET, for screens (like Home) that should never show
    * a blank/loading flash on a repeat visit.
