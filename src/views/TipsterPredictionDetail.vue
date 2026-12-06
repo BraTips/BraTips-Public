@@ -46,7 +46,7 @@
         </section>
 
         <template v-else>
-          <section class="tipster-prediction-hero"><div><span class="eyebrow">Tipster prediction</span><h1>{{ prediction.prediction }}</h1><p>{{ fixture }}</p></div><div class="tipster-prediction-result"><span>{{ prediction.status || 'published' }}</span><strong>{{ formatOdds(prediction.odds) }}</strong><small>Quoted odds</small><button type="button" class="tipster-detail-share-button" @click="sharePrediction">Share</button></div></section>
+          <section class="tipster-prediction-hero"><div><span class="eyebrow">Tipster prediction</span><h1>{{ prediction.prediction }}</h1><p>{{ fixture }}</p></div><div class="tipster-prediction-result"><span>{{ prediction.status || 'published' }}</span><strong>{{ formatOdds(prediction.odds) }}</strong><small>Quoted odds</small><button type="button" class="tipster-detail-share-button" @click="sharePrediction">Share</button><ShareImageButton :card="{ home: prediction.matchId?.homeTeamId?.name || String(prediction.fixture||'').split(' vs ')[0], away: prediction.matchId?.awayTeamId?.name || String(prediction.fixture||'').split(' vs ')[1] || '', league: prediction.league || prediction.matchId?.leagueId?.name, kickoff: prediction.matchId?.kickoff, prediction: prediction.prediction, odds: prediction.odds, status: prediction.status, ai: prediction.aiControlled }" :link="`/tipster-predictions/${prediction._id}`"/></div></section>
           <div class="tipster-prediction-layout"><main>
             <section class="pro-panel tipster-prediction-card"><div class="tipster-prediction-match"><div><TeamLogo :src="home.logo" :name="home.name" size="lg"/><b>{{ home.name || 'Home' }}</b></div><span>VS</span><div><TeamLogo :src="away.logo" :name="away.name" size="lg"/><b>{{ away.name || 'Away' }}</b></div></div><div class="tipster-prediction-kpis"><div><span>Market</span><b>{{ prediction.prediction }}</b></div><div><span>Odds</span><b>{{ formatOdds(prediction.odds) }}</b></div><div><span>Confidence</span><b>{{ prediction.confidence || '—' }}{{ prediction.confidence ? '%' : '' }}</b></div></div></section>
             <section class="pro-panel"><div class="pro-section-head"><div><span class="eyebrow">Analyst reasoning</span><h2>Why this pick?</h2></div></div><p class="tipster-analysis">{{ prediction.analysis || 'This tipster did not publish additional reasoning for this selection.' }}</p></section>
@@ -57,6 +57,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import ShareImageButton from '../components/ShareImageButton.vue';
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { api } from '../services/api'

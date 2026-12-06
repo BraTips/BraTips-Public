@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /tipster-dashboard
+Disallow: /unsubscribe
+
+Sitemap: https://bratipsters.com/sitemap.xml

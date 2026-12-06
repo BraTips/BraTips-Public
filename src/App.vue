@@ -73,6 +73,7 @@
             <li><RouterLink to="/acca-tips">Accumulators</RouterLink></li>
             <li><RouterLink to="/sports/nba">NBA, NFL and MLB</RouterLink></li>
             <li><RouterLink to="/history">Results history</RouterLink></li>
+            <li><a href="/preview">Match previews</a></li>
           </ul>
         </div>
         <div>

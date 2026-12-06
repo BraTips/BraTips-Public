@@ -44,6 +44,7 @@
           <div class="bot-card-actions">
             <RouterLink :to="betPath(p)" class="bot-open">Open match intelligence &rarr;</RouterLink>
             <button class="bot-share-button" type="button" @click="shareBet(p)">Share</button>
+            <ShareImageButton :card="{ home: p.matchId?.homeTeamId?.name || 'Home', away: p.matchId?.awayTeamId?.name || 'Away', league: p.matchId?.leagueId?.name, kickoff: p.matchId?.kickoff, prediction: p.prediction, odds: p.odds, status: p.status, ai: true }" :link="betPath(p)"/>
           </div>
         </article>
       </section>
@@ -96,6 +97,7 @@
 </template>
 
 <script setup lang="ts">
+import ShareImageButton from '../components/ShareImageButton.vue';
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api } from '../services/api'

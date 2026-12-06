@@ -39,6 +39,8 @@
             <label for="signup-password">Password</label>
             <div class="auth-input-wrap"><span>●</span><input id="signup-password" v-model="password" :type="showPassword ? 'text' : 'password'" autocomplete="new-password" placeholder="Create a secure password" minlength="8" required /><button type="button" class="password-toggle" :aria-label="showPassword ? 'Hide password' : 'Show password'" :title="showPassword ? 'Hide password' : 'Show password'" @click="showPassword = !showPassword">◉</button></div>
           </div>
+          <label class="auth-optin"><input v-model="marketingOptIn" type="checkbox" /><span>Email me today's free picks each morning. Unsubscribe any time.</span></label>
+          <p v-if="refCode" class="auth-ref">You were invited by a friend. Subscribe and you both get 7 days of Premium free.</p>
           <button class="auth-submit" type="submit" :disabled="busy"><BrandedLoader v-if="busy" label="Creating account"/><template v-else><span>Create member account</span><b>→</b></template></button>
         </form>
 
@@ -73,12 +75,16 @@ const password = ref('')
 const showPassword = ref(false)
 const error = ref('')
 const busy = ref(false)
+const marketingOptIn = ref(false)
+function storedRef(){try{const r=JSON.parse(localStorage.getItem('bratips-ref')||'null');return r&&Date.now()-r.at<30*86400000?String(r.code):undefined}catch{return undefined}}
+const refCode = storedRef()
 
 async function submit() {
   busy.value = true
   error.value = ''
   try {
-    await auth.register(name.value, email.value, password.value)
+    await auth.register(name.value, email.value, password.value, { ref: refCode, marketingOptIn: marketingOptIn.value })
+    try { localStorage.removeItem('bratips-ref') } catch {}
     await auth.login(email.value, password.value)
     const redirect = String(route.query.redirect || '')
     const safeRedirect = redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : ''
@@ -90,3 +96,5 @@ async function submit() {
   }
 }
 </script>
+
+<style scoped>.auth-optin{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--muted);margin:4px 0 12px;cursor:pointer}.auth-optin input{margin-top:3px;accent-color:var(--signal);width:16px;height:16px}.auth-ref{font-size:13.5px;color:var(--pitch);margin:0 0 12px}</style>
