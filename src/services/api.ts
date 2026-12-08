@@ -23,28 +23,30 @@ function cacheTtl(path:string){
   if(path.includes('/accumulators')) return 60_000;
   return 2*60_000;
 }
+// Cache entries are keyed per signed-in session, so one account never sees another's locked/unlocked picks.
+const ck=(path:string)=>(accessToken?`u${accessToken.slice(-12)}:`:'')+path;
 function cacheAllowed(path:string){
-  if(accessToken && (path.startsWith('/auth/') || path.startsWith('/me/') || path.startsWith('/predictions') || path.startsWith('/prediction-history'))) return false;
+  if(accessToken && (path.startsWith('/auth/') || path.startsWith('/me/'))) return false;
   if(path.includes('/admin/')) return false;
   return true;
 }
 function readCache(path:string){
-  const now=Date.now(); const hit=memoryCache.get(path); if(hit && hit.expiresAt>now) return hit.data;
-  try{const raw=sessionStorage.getItem(cachePrefix+path); if(raw){const parsed=JSON.parse(raw) as CacheEntry; if(parsed.expiresAt>now){memoryCache.set(path,parsed);return parsed.data;} sessionStorage.removeItem(cachePrefix+path);}}catch{}
+  const now=Date.now(), key=ck(path); const hit=memoryCache.get(key); if(hit && hit.expiresAt>now) return hit.data;
+  try{const raw=sessionStorage.getItem(cachePrefix+key); if(raw){const parsed=JSON.parse(raw) as CacheEntry; if(parsed.expiresAt>now){memoryCache.set(key,parsed);return parsed.data;} sessionStorage.removeItem(cachePrefix+key);}}catch{}
   return null;
 }
 function writeCache(path:string,data:any,ttl:number){
   if(!ttl || !cacheAllowed(path)) return;
-  const entry={expiresAt:Date.now()+ttl,data}; memoryCache.set(path,entry);
-  try{sessionStorage.setItem(cachePrefix+path,JSON.stringify(entry));}catch{}
+  const entry={expiresAt:Date.now()+ttl,data}, key=ck(path); memoryCache.set(key,entry);
+  try{sessionStorage.setItem(cachePrefix+key,JSON.stringify(entry));}catch{}
 }
 export function clearPublicCache(){memoryCache.clear();try{for(let i=sessionStorage.length-1;i>=0;i--){const k=sessionStorage.key(i);if(k?.startsWith(cachePrefix))sessionStorage.removeItem(k)}}catch{} }
 
 // Returns cached data even if its TTL has expired, so the UI never has to sit on a blank
 // screen just because a 30s-old cache entry ticked over.
 function peekCache(path:string){
-  const hit=memoryCache.get(path); if(hit) return hit.data;
-  try{const raw=sessionStorage.getItem(cachePrefix+path); if(raw)return (JSON.parse(raw) as CacheEntry).data;}catch{}
+  const key=ck(path); const hit=memoryCache.get(key); if(hit) return hit.data;
+  try{const raw=sessionStorage.getItem(cachePrefix+key); if(raw)return (JSON.parse(raw) as CacheEntry).data;}catch{}
   return null;
 }
 

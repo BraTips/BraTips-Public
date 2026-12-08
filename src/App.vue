@@ -43,6 +43,7 @@
               </div>
             </div>
           </template>
+          <template v-else-if="auth.pending"><span class="bt-avatar bt-skel" aria-hidden="true"></span></template>
           <template v-else>
             <RouterLink to="/login" class="ghost bt-desktop-only">Log in</RouterLink>
             <RouterLink to="/signup" class="btn">Sign up</RouterLink>
@@ -142,7 +143,7 @@
           <RouterLink to="/faq">FAQ</RouterLink>
           <RouterLink to="/how-to-use">How to use</RouterLink>
         </div>
-        <div v-if="!auth.isLoggedIn" class="bt-sheet-auth"><RouterLink to="/login" class="ghost">Log in</RouterLink><RouterLink to="/signup" class="btn">Sign up</RouterLink></div>
+        <div v-if="!auth.isLoggedIn && !auth.pending" class="bt-sheet-auth"><RouterLink to="/login" class="ghost">Log in</RouterLink><RouterLink to="/signup" class="btn">Sign up</RouterLink></div>
         <div v-else class="bt-sheet-auth"><button type="button" class="ghost" @click="handleLogout">Log out</button></div>
       </div>
     </template>

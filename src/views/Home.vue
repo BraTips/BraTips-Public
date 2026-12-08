@@ -168,9 +168,9 @@ let liveTimer: number | undefined;
 async function loadLive() { try { liveMatches.value = (await api.get('/matches/live')).data || []; } catch { /* keep last */ } }
 
 onMounted(() => {
-  api.get('/predictions?limit=50&horizon=daily&refresh=1').then((r: any) => { daily.value = r.data || []; premium.value = Boolean(r.premium); }).catch(() => {}).finally(() => { loading.value.board = false; loading.value.picks = false; });
-  api.get('/predictions?limit=50&horizon=weekly&refresh=1').then((r: any) => { weekly.value = r.data || []; }).catch(() => {});
-  api.get('/predictions?limit=50&tipster=true&refresh=1').then((r: any) => { tipsterPicks.value = r.data || []; }).catch(() => {});
+  api.getSWR('/predictions?limit=50&horizon=daily&refresh=1', (f: any) => { daily.value = f.data || []; premium.value = Boolean(f.premium); }).then((r: any) => { daily.value = r.data || []; premium.value = Boolean(r.premium); }).catch(() => {}).finally(() => { loading.value.board = false; loading.value.picks = false; });
+  api.getSWR('/predictions?limit=50&horizon=weekly&refresh=1', (f: any) => { weekly.value = f.data || []; }).then((r: any) => { weekly.value = r.data || []; }).catch(() => {});
+  api.getSWR('/predictions?limit=50&tipster=true&refresh=1', (f: any) => { tipsterPicks.value = f.data || []; }).then((r: any) => { tipsterPicks.value = r.data || []; }).catch(() => {});
   api.getSWR('/bet-of-day', (f: any) => { bot.value = f.data || []; }).then((r: any) => { bot.value = r.data || []; }).catch(() => {});
   api.getSWR('/matches/today', (f: any) => { matches.value = f.data || []; }).then((r: any) => { matches.value = r.data || []; }).catch(() => {});
   api.getSWR('/tipsters', (f: any) => { tipsters.value = f.data || []; }).then((r: any) => { tipsters.value = r.data || []; }).catch(() => {});

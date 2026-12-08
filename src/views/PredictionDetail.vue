@@ -1,6 +1,6 @@
 <template>
   <div class="pro-page page-animate"><div class="wrap">
-    <div v-if="loading" class="pro-panel detail-loading">Loading prediction intelligence…</div>
+    <SkeletonCards v-if="loading" variant="detail" />
     <EmptyState v-else-if="!item" title="Prediction not found" message="This prediction may have been removed or is no longer available." icon="⌕"><template #action><RouterLink to="/predictions" class="btn">Browse predictions</RouterLink></template></EmptyState>
     <template v-else>
       <section v-if="item.locked" class="pro-panel premium-locked-detail"><RouterLink to="/picks" class="back-soft">← Latest picks</RouterLink><span class="premium-badge">PREMIUM TIP</span><h1>Selection locked</h1><p>{{item.fixture||'Football fixture'}}</p><p class="muted">Subscribe to reveal this selection.</p><RouterLink to="/subscription" class="btn">View plans</RouterLink><button class="ghost detail-share-button" type="button" @click="sharePrediction">Share prediction</button></section>
@@ -10,6 +10,7 @@
   </div></div>
 </template>
 <script setup lang="ts">
+import SkeletonCards from '../components/SkeletonCards.vue';
 const stampTime=(v:any)=>{const d=new Date(v);return Number.isNaN(d.getTime())?'':d.toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};import ShareImageButton from '../components/ShareImageButton.vue';
 import {computed,onMounted,ref} from 'vue';import {RouterLink,useRoute} from 'vue-router';import {api} from '../services/api';import TeamLogo from '../components/TeamLogo.vue';import {useToast} from '../composables/feedback';import EmptyState from '../components/EmptyState.vue';import AiInsight from '../components/AiInsight.vue';import {formatOdds} from '../utils/formatters';import {shareOrCopy} from '../utils/share';const route=useRoute(),item=ref<any>(null),loading=ref(true),{show:toast}=useToast();async function sharePrediction(){if(!item.value)return;try{const locked=Boolean(item.value.locked);const selection=locked?'Premium prediction':item.value.prediction||'Prediction';const odds=!locked&&item.value.odds?` at odds ${formatOdds(item.value.odds)}`:'';const result=await shareOrCopy({title:`BraTipsters prediction: ${selection}`,text:`${item.value.fixture||'Football fixture'}: ${selection}${odds}`,url:`/predictions/${route.params.id}`});if(result==='copied')toast('Prediction link copied to your clipboard.','success','Share prediction')}catch{toast('This prediction link could not be shared.','error','Share prediction')}}onMounted(async()=>{try{item.value=(await api.get(`/predictions/${route.params.id}`)).data}catch{toast('This prediction could not be loaded. Please try again.','error','Prediction')}finally{loading.value=false}});const lockedNow=computed(()=>{const k=(item.value as any)?.matchId?.kickoff||(item.value as any)?.gameId?.kickoff;return Boolean(k&&new Date(k).getTime()<=Date.now())});
 </script>

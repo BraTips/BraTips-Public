@@ -11,7 +11,7 @@
       </div>
     </section>
 
-    <div v-if="loading" class="pro-panel">Loading {{ label }} games…</div>
+    <div v-if="loading" class="sport-grid" aria-busy="true" :aria-label="`Loading ${label} games`"><SkeletonCards :count="6" /></div>
     <EmptyState v-else-if="!games.length" :title="`No ${label} games right now`" message="Check back on game days. Off-season sports show no games." icon="◷" />
     <div v-else ref="anchor" class="sport-grid">
       <article v-for="g in paged.items.value" :key="g._id" :class="['game-card', g.status]">
@@ -76,6 +76,7 @@ import { api } from '../services/api';
 import TeamLogo from '../components/TeamLogo.vue';
 import EmptyState from '../components/EmptyState.vue';
 import AiInsight from '../components/AiInsight.vue';
+import SkeletonCards from '../components/SkeletonCards.vue';
 import { formatOdds } from '../utils/formatters';
 import { useToast } from '../composables/feedback';
 import Pagination from '../components/Pagination.vue';
