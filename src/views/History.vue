@@ -47,7 +47,7 @@ import { scrollToList } from '../composables/pagination';
 
 const route = useRoute(), router = useRouter();
 const perPage = 25;
-const sports = [{ v: '', l: 'All sports' }, { v: 'football', l: 'Football' }, { v: 'nba', l: 'NBA' }, { v: 'nfl', l: 'NFL' }, { v: 'mlb', l: 'MLB' }, { v: 'nhl', l: 'NHL' }];
+const sports = [{ v: '', l: 'All sports' }, { v: 'football', l: 'Football' }, { v: 'nba', l: 'NBA' }, { v: 'nfl', l: 'NFL' }, { v: 'mlb', l: 'MLB' }, { v: 'nhl', l: 'NHL' }, { v: 'tennis', l: 'Tennis' }, { v: 'mma', l: 'UFC' }];
 const results = [{ v: '', l: 'All results' }, { v: 'won', l: 'Won' }, { v: 'lost', l: 'Lost' }, { v: 'void', l: 'Void' }];
 const page = computed(() => Math.max(1, Number(route.query.page) || 1));
 const sport = computed(() => String(route.query.sport || ''));
