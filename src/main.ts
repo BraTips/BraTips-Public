@@ -1,3 +1,3 @@
 import {createApp} from 'vue'; import {createPinia} from 'pinia'; import router from './router'; import {useAuth} from './stores/auth'; import App from './App.vue'; import '@fontsource/onest/latin-400'; import '@fontsource/onest/latin-500'; import '@fontsource/onest/latin-600'; import '@fontsource/onest/latin-700'; import '@fontsource/big-shoulders-display/latin-700'; import '@fontsource/big-shoulders-display/latin-800'; import './style.css'; import './design.css'; import './dark-legacy.css';
 try{const ref=new URLSearchParams(location.search).get('ref');if(ref&&/^[A-Za-z0-9]{5,12}$/.test(ref))localStorage.setItem('bratips-ref',JSON.stringify({code:ref.toUpperCase(),at:Date.now()}));}catch{}
-const app=createApp(App);app.use(createPinia());app.use(router);const auth=useAuth();auth.load().finally(()=>app.mount('#app'));
+const app=createApp(App);app.use(createPinia());app.use(router);const auth=useAuth();app.mount('#app');auth.load();

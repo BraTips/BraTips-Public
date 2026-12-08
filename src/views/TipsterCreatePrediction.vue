@@ -58,7 +58,7 @@
                 />
               </div>
 
-              <div v-if="matchesLoading && !upcomingMatches.length" class="match-picker-inline-loading">Loading upcoming fixtures…</div>
+              <SkeletonCards v-if="matchesLoading && !upcomingMatches.length" variant="list" :count="3" />
 
               <button
                 v-for="m in filteredMatches"
@@ -151,6 +151,7 @@
 </template>
 
 <script setup lang="ts">
+import SkeletonCards from '../components/SkeletonCards.vue';
 import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '../services/api'
 import { formatDateTime } from '../utils/formatters'

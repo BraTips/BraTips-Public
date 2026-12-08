@@ -13,7 +13,7 @@
       </header>
 
       <div ref="anchor" class="bt-list">
-        <div v-if="loading" class="bt-empty">Loading {{ monthLabel }} rankings…</div>
+        <SkeletonCards v-if="loading" variant="list" :count="8" />
         <div v-else-if="error" class="bt-empty"><b>Couldn't load rankings</b>{{ error }} <button class="ghost" type="button" style="margin-top:12px" @click="load">Try again</button></div>
         <div v-else-if="!rows.length" class="bt-empty"><b>No settled picks in {{ monthLabel }}</b>Rankings appear once picks for this month settle.</div>
         <table v-else class="bt-table">
@@ -49,6 +49,7 @@ import { computed, onMounted, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { api } from '../services/api';
 import Pagination from '../components/Pagination.vue';
+import SkeletonCards from '../components/SkeletonCards.vue';
 import { useClientPaging } from '../composables/pagination';
 
 const route = useRoute(), router = useRouter();

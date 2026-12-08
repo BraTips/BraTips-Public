@@ -72,7 +72,7 @@
         <div class="bt-card-heading"><span class="section-kicker">YOUR REPORTS</span><h2>Submission history</h2><p>Track the status of everything you've reported.</p></div>
       </div>
 
-      <div v-if="loading" class="td-history-loading">Loading…</div>
+      <SkeletonCards v-if="loading" variant="list" :count="3" />
       <div v-else-if="reports.length" class="reports-list">
         <div v-for="r in reports" :key="r._id" class="report-row">
           <div class="report-row-main">
@@ -93,6 +93,7 @@
 </template>
 
 <script setup lang="ts">
+import SkeletonCards from '../components/SkeletonCards.vue';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { api } from '../services/api';
 import { useToast } from '../composables/feedback';
