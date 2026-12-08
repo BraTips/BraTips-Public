@@ -53,6 +53,7 @@
           <li><RouterLink to="/sports/nba"><b>NBA</b><span>Spreads, totals, moneylines</span></RouterLink></li>
           <li><RouterLink to="/sports/nfl"><b>NFL</b><span>Elo and market lines</span></RouterLink></li>
           <li><RouterLink to="/sports/mlb"><b>MLB</b><span>Run lines and totals</span></RouterLink></li>
+          <li><RouterLink to="/sports/nhl"><b>NHL</b><span>Puck lines and totals</span></RouterLink></li>
         </ul>
       </aside>
     </section>

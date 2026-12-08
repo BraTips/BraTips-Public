@@ -11,6 +11,7 @@
           <RouterLink to="/sports/nba">NBA</RouterLink>
           <RouterLink to="/sports/nfl">NFL</RouterLink>
           <RouterLink to="/sports/mlb">MLB</RouterLink>
+          <RouterLink to="/sports/nhl">NHL</RouterLink>
         </div>
       </header>
 

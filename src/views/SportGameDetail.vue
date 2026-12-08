@@ -24,6 +24,7 @@
 
     <main v-else class="wrap sg-layout">
       <div class="sg-main">
+        <HighlightCard v-if="game.status === 'finished'" :h="game.highlight" />
         <section class="sg-panel">
           <header class="sg-head"><h2>{{ game.status === 'scheduled' ? 'Game tracker' : 'Live tracker' }}</h2></header>
           <LiveTracker :url="`/sports/${sport}/games/${game._id}/tracker`" @update="onTracker" />
@@ -70,6 +71,7 @@ import { RouterLink, useRoute } from 'vue-router';
 import { api } from '../services/api';
 import TeamLogo from '../components/TeamLogo.vue';
 import LiveTracker from '../components/LiveTracker.vue';
+import HighlightCard from '../components/HighlightCard.vue';
 import SkeletonCards from '../components/SkeletonCards.vue';
 import { formatOdds } from '../utils/formatters';
 

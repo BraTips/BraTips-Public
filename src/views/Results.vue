@@ -92,7 +92,7 @@ import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '../services/api';
 
-const sports = [{ v: '', l: 'All sports' }, { v: 'football', l: 'Football' }, { v: 'nba', l: 'NBA' }, { v: 'nfl', l: 'NFL' }, { v: 'mlb', l: 'MLB' }];
+const sports = [{ v: '', l: 'All sports' }, { v: 'football', l: 'Football' }, { v: 'nba', l: 'NBA' }, { v: 'nfl', l: 'NFL' }, { v: 'mlb', l: 'MLB' }, { v: 'nhl', l: 'NHL' }];
 const sport = ref(''), months = ref(6), data = ref<any>(null), loading = ref(true), error = ref(''), hover = ref<number | null>(null);
 const signed = (n: any) => { const v = Number(n || 0); return `${v > 0 ? '+' : ''}${v.toFixed(2)}`; };
 const pct = (n: any) => (n == null ? '–' : `${Number(n).toFixed(1)}%`);

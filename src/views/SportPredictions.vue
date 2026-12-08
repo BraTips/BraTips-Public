@@ -87,7 +87,7 @@ import Pagination from '../components/Pagination.vue';
 import { useClientPaging } from '../composables/pagination';
 
 const route = useRoute(), { show: toast } = useToast();
-const sports = ['nba', 'nfl', 'mlb'];
+const sports = ['nba', 'nfl', 'mlb', 'nhl'];
 const sport = computed(() => String(route.params.sport || 'nba').toLowerCase());
 const label = computed(() => sport.value.toUpperCase());
 const horizon = ref<'daily' | 'weekly'>('daily');
