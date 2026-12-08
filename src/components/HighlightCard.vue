@@ -1,5 +1,9 @@
 <template>
-  <section v-if="h && h.embedUrl" class="hl md-panel">
+  <section v-if="!(h && h.embedUrl) && placeholder" class="hl md-panel">
+    <header class="md-head"><h2>Match highlights</h2><span class="md-sub">Coming soon</span></header>
+    <div class="hl-soon"><span class="hl-play" aria-hidden="true">▶</span><p><b>Highlights are on the way</b>Clips from the official channels usually appear within a few hours of full time.</p></div>
+  </section>
+  <section v-else-if="h && h.embedUrl" class="hl md-panel">
     <header class="md-head"><h2>Match highlights</h2><span class="md-sub">{{ h.channel || 'Official clip' }}</span></header>
     <div v-if="!play" class="hl-poster" role="button" tabindex="0" :aria-label="`Play highlights: ${h.title || ''}`" @click="play = true" @keydown.enter="play = true">
       <img v-if="thumb" :src="thumb" alt="" loading="lazy" />
@@ -12,7 +16,7 @@
 </template>
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-const props = defineProps<{ h: any }>()
+const props = defineProps<{ h: any; placeholder?: boolean }>()
 const play = ref(false)
 const ytId = computed(() => (String(props.h?.embedUrl || '').match(/embed\/([\w-]{11})/) || [])[1] || '')
 const thumb = computed(() => (ytId.value ? `https://i.ytimg.com/vi/${ytId.value}/hqdefault.jpg` : ''))
@@ -28,4 +32,7 @@ const src = computed(() => { const u = String(props.h?.embedUrl || ''); return /
 .md-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .md-head h2 { font: 800 22px/1.1 var(--font-display); margin: 0; text-transform: uppercase; }
 .md-sub { font-size: 12.5px; color: var(--muted); }
+.hl-soon { position: relative; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; display: grid; place-items: center; text-align: center; color: #fff; background: radial-gradient(120% 140% at 0% 0%, #1d3358 0%, #0e1a30 60%, #08111f 100%); border: 1px solid rgba(232, 36, 92, .4); }
+.hl-soon .hl-play { position: static; margin: 0 auto 10px; background: linear-gradient(145deg, #ff3d74, #e8245c); color: #fff; opacity: .9; }
+.hl-soon p { margin: 0; padding: 0 20px; font-size: 14px; color: rgba(255,255,255,.75); } .hl-soon b { display: block; font-size: 16px; color: #fff; margin-bottom: 2px; }
 </style>

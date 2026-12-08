@@ -24,9 +24,9 @@
 
     <main v-else class="wrap sg-layout">
       <div class="sg-main">
-        <HighlightCard v-if="game.status === 'finished'" :h="game.highlight" />
+        <HighlightCard v-if="game.status === 'finished'" :h="game.highlight" placeholder />
         <section class="sg-panel">
-          <header class="sg-head"><h2>{{ game.status === 'scheduled' ? 'Game tracker' : 'Live tracker' }}</h2></header>
+          <header class="sg-head"><h2>{{ game.status === 'scheduled' ? 'Game tracker' : game.status === 'finished' ? 'Game recap' : 'Live tracker' }}</h2></header>
           <LiveTracker :url="`/sports/${sport}/games/${game._id}/tracker`" @update="onTracker" />
         </section>
 
