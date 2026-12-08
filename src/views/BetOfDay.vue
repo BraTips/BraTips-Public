@@ -12,6 +12,7 @@
       </header>
 
       <StreakCard />
+      <BookingCodes />
       <div v-if="!loaded" class="bd-tickets"><span class="bt-skel" style="height:420px;border-radius:22px"></span><span class="bt-skel" style="height:420px;border-radius:22px"></span></div>
 
       <section v-else-if="items.length" class="bd-tickets" :class="{ single: items.length === 1 }">
@@ -88,6 +89,7 @@
 import ChannelsStrip from '../components/ChannelsStrip.vue';
 import ShareImageButton from '../components/ShareImageButton.vue';
 import StreakCard from '../components/StreakCard.vue';
+import BookingCodes from '../components/BookingCodes.vue';
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api } from '../services/api'
