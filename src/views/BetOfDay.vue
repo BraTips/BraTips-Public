@@ -80,10 +80,12 @@
 
       <p class="bd-note">Picks are information, not a guarantee. Bet only what you can afford to lose. 18+.</p>
     </div>
-  </div>
+    <ChannelsStrip />
+</div>
 </template>
 
 <script setup lang="ts">
+import ChannelsStrip from '../components/ChannelsStrip.vue';
 import ShareImageButton from '../components/ShareImageButton.vue';
 import StreakCard from '../components/StreakCard.vue';
 import { computed, onMounted, ref } from 'vue'

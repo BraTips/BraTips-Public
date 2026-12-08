@@ -17,12 +17,14 @@
     </div>
     <div class="bt-pick">
       <div class="bt-pick-label">
-        <span v-if="p.isPremium" class="bt-chip premium">Premium</span>
-        <span v-else-if="p.aiControlled" class="bt-chip ai">AI pick</span>
-        <span v-else>Tip</span>
+        <template v-if="!p.locked">
+          <span v-if="p.isPremium" class="bt-chip premium">Premium</span>
+          <span v-else-if="p.aiControlled" class="bt-chip ai">AI pick</span>
+          <span v-else>Tip</span>
+        </template>
         <span v-if="status === 'won' || status === 'lost'" :class="['bt-chip', status]">{{ status === 'won' ? 'Won' : 'Lost' }}</span>
       </div>
-      <div class="bt-pick-value" :class="{ 'is-locked': p.locked }">{{ p.locked ? 'Unlock with Premium' : p.prediction }}</div>
+      <div class="bt-pick-value" :class="{ 'is-locked': p.locked }"><LockedPick v-if="p.locked" /><template v-else>{{ p.prediction }}</template></div>
     </div>
     <div class="bt-odds" :class="status">
       <b>{{ p.locked ? '—' : formatOdds(p.odds) }}</b>
@@ -40,6 +42,7 @@
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import TeamLogo from './TeamLogo.vue';
+import LockedPick from './LockedPick.vue';
 import { formatOdds } from '../utils/formatters';
 import { legFromPrediction, useSlip } from '../stores/slip';
 

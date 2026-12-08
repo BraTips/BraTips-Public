@@ -41,14 +41,11 @@
         <div v-if="g.predictions.length || g.status !== 'finished'" class="gc-picks">
           <section v-for="p in g.predictions" :key="p._id" class="gc-pick">
             <div class="gc-pick-head">
-              <span v-if="p.isPremium" class="chip gold">PREMIUM</span>
-              <span v-else class="chip green">FREE PICK</span>
+              <span v-if="p.isPremium && !p.locked" class="chip gold">PREMIUM</span>
+              <span v-else-if="!p.isPremium" class="chip green">FREE PICK</span>
               <span v-if="p.status !== 'published'" :class="['chip', 'result', p.status]">{{ p.status.toUpperCase() }}</span>
             </div>
-            <div v-if="p.locked" class="gc-locked">
-              <div><b>Selection locked</b><small>Premium members see the full pick and analysis.</small></div>
-              <RouterLink to="/subscription" class="gc-btn">View plans</RouterLink>
-            </div>
+            <LockedPick v-if="p.locked" block />
             <template v-else>
               <div class="gc-pick-main">
                 <b class="gc-market">{{ p.prediction }}</b>
@@ -78,6 +75,7 @@ import { computed, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { api } from '../services/api';
 import TeamLogo from '../components/TeamLogo.vue';
+import LockedPick from '../components/LockedPick.vue';
 import EmptyState from '../components/EmptyState.vue';
 import AiInsight from '../components/AiInsight.vue';
 import SkeletonCards from '../components/SkeletonCards.vue';

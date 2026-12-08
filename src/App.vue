@@ -24,6 +24,7 @@
         </nav>
 
         <div class="bt-actions">
+          <a v-if="channels?.telegram" class="bt-tg" :href="channels.telegram" target="_blank" rel="noopener noreferrer" aria-label="Join our Telegram"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.5 3.3 2.8 10.5c-1.3.5-1.3 1.2-.2 1.5l4.8 1.5 1.9 5.8c.2.6.1.8.7.8.5 0 .7-.2 1-.5l2.3-2.3 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.8c.3-1.3-.5-1.9-1.4-1.4ZM8.5 13l9.6-6c.5-.3.9-.1.5.2l-7.8 7.1-.3 3.3-2-4.6Z"/></svg><span>Join Telegram</span></a>
           <button class="bt-icon-btn" type="button" :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'" @click="toggleTheme">
             <svg v-if="isDark" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             <svg v-else width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
@@ -160,6 +161,7 @@ import BrandedToast from './components/BrandedToast.vue';
 import BetSlip from './components/BetSlip.vue';
 import { useSafety } from './stores/safety';
 import { socialLinks } from './config/socialLinks';
+import { useChannels } from './composables/channels';
 
 const auth = useAuth();
 const route = useRoute();
@@ -171,7 +173,8 @@ const breakEnds = computed(() => safety.breakUntil ? new Date(safety.breakUntil)
 watch(() => auth.isLoggedIn, (v) => { if (v) safety.refresh(); else safety.reset(); }, { immediate: true });
 const router = useRouter();
 const year = new Date().getFullYear();
-const social = Object.entries(socialLinks).map(([k, href]) => ({ label: k[0].toUpperCase() + k.slice(1), href }));
+const channels = useChannels();
+const social = computed(() => Object.entries(socialLinks).map(([k, href]) => ({ label: k[0].toUpperCase() + k.slice(1), href: k === 'telegram' && channels.value?.telegram ? channels.value.telegram : href })));
 
 const menus = [
   { key: 'tips', label: 'Tips', items: [
