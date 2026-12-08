@@ -24,7 +24,7 @@
               </span>
               <span class="board-pick">
                 <small>{{ p.isPremium ? 'Premium' : p.aiControlled ? 'AI pick' : 'Tipster pick' }}</small>
-                <b :class="{ 'is-locked': p.locked }">{{ p.locked ? 'Unlock with Premium' : p.prediction }}</b>
+                <b :class="{ 'is-locked': p.locked }"><LockedPick v-if="p.locked" /><template v-else>{{ p.prediction }}</template></b>
               </span>
               <span class="board-odds" :class="{ 'is-locked': p.locked }">{{ p.locked ? '—' : formatOdds(p.odds) }}</span>
             </RouterLink>
@@ -162,6 +162,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '../services/api';
 import TeamLogo from '../components/TeamLogo.vue';
+import LockedPick from '../components/LockedPick.vue';
 import ForYou from '../components/ForYou.vue';
 import ChannelsStrip from '../components/ChannelsStrip.vue';
 import PickRow from '../components/PickRow.vue';

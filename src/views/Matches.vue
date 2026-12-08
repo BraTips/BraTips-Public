@@ -95,7 +95,7 @@
                   <span v-if="m.pick.status === 'won'" class="bt-chip won">Won</span>
                   <span v-else-if="m.pick.status === 'lost'" class="bt-chip lost">Lost</span>
                 </span>
-                <span v-if="m.pick.locked" class="mx-pick-text is-locked">Unlock with Premium</span>
+                <LockedPick v-if="m.pick.locked" />
                 <span v-else class="mx-pick-text">{{ m.pick.prediction }} <b class="num">{{ Number(m.pick.odds || 0).toFixed(2) }}</b></span>
               </template>
               <span v-else class="mx-pick-none">{{ m.status === 'scheduled' ? 'Pick not published yet' : 'No pick for this match' }}</span>
@@ -116,6 +116,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { api } from '../services/api';
 import TeamLogo from '../components/TeamLogo.vue';
+import LockedPick from '../components/LockedPick.vue';
 import Pagination from '../components/Pagination.vue';
 import { scrollToList } from '../composables/pagination';
 import { useAuth } from '../stores/auth';
