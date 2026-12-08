@@ -131,6 +131,26 @@
         </ol>
       </div>
     </section>
+    <section class="wrap bt-section earn" aria-labelledby="earn-h">
+      <div class="earn-card">
+        <div class="earn-copy">
+          <span class="earn-kicker">For tipsters</span>
+          <h2 id="earn-h">Good at picking winners? Get paid every month.</h2>
+          <p>30% of all Premium subscription revenue goes into a monthly pool that is shared between tipsters. The better your tracked record, the bigger your share. Every pick is settled automatically, so the results speak for themselves.</p>
+          <div class="earn-cta">
+            <RouterLink to="/tipster-signup" class="earn-btn">Become a tipster</RouterLink>
+            <RouterLink to="/tipster-rankings" class="earn-link">See this month's rankings</RouterLink>
+          </div>
+          <small class="earn-fine">Rewards depend on performance and Premium revenue, and are not guaranteed.</small>
+        </div>
+        <ol class="earn-steps">
+          <li><b>1</b><span><strong>Post your tips</strong>Share football picks with odds and reasoning. No fee to join.</span></li>
+          <li><b>2</b><span><strong>Build a public record</strong>Settle 50 tips, with at least 5 in the month, to qualify for the pool.</span></li>
+          <li><b>3</b><span><strong>Earn your share</strong>Your share is scored on win rate, volume, consistency, ROI and discipline.</span></li>
+          <li><b>4</b><span><strong>Withdraw</strong>Cash out from $10 to mobile money or your bank account.</span></li>
+        </ol>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -292,4 +312,19 @@ li.board-row:has(.bt-skel) { display: grid; grid-template-columns: 64px 1fr 1fr 
   .record { display: block; }
   .record-figure .num { font-size: 52px; }
 }
+.earn-card { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; padding: 32px; border-radius: 20px; background: #0b1527; color: #e9eef7; }
+.earn-kicker { display: inline-block; padding: 4px 10px; border-radius: 999px; background: rgba(232, 36, 92, .16); color: #ff7aa0; font-weight: 600; font-size: 12.5px; }
+.earn-copy h2 { color: #fff; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.1; margin: 12px 0 10px; }
+.earn-copy p { color: #aab6ca; margin: 0 0 18px; line-height: 1.55; }
+.earn-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.earn-btn { display: inline-flex; align-items: center; min-height: 46px; padding: 0 22px; border-radius: 10px; background: #e8245c; color: #fff; font-weight: 700; text-decoration: none; }
+.earn-btn:hover { background: #ff3d73; }
+.earn-link { color: #fff; font-weight: 600; font-size: 14px; }
+.earn-fine { display: block; margin-top: 14px; color: #7f8ca3; font-size: 12px; }
+.earn-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; align-content: center; }
+.earn-steps li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 14px; align-items: start; padding: 14px; border-radius: 12px; background: rgba(255, 255, 255, .05); }
+.earn-steps b { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(232, 36, 92, .18); color: #ff7aa0; font-variant-numeric: tabular-nums; }
+.earn-steps strong { display: block; color: #fff; font-size: 15px; margin-bottom: 2px; }
+.earn-steps span { color: #aab6ca; font-size: 13.5px; line-height: 1.45; }
+@media (max-width: 800px) { .earn-card { grid-template-columns: 1fr; padding: 22px 18px; gap: 20px; } }
 </style>
