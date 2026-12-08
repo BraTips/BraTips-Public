@@ -2,18 +2,18 @@
   <div class="sg-page">
     <section class="sg-hero">
       <div class="wrap">
-        <RouterLink :to="`/sports/${sport}`" class="sg-back"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ sport.toUpperCase() }} games</RouterLink>
+        <RouterLink :to="`/sports/${sport}`" class="sg-back"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ sportLabel(sport) }} games</RouterLink>
         <div v-if="game" class="sg-score">
           <p class="sg-meta"><b>{{ game.league || sport.toUpperCase() }}</b><span>{{ kickoffText }}</span></p>
           <div class="sg-teams">
-            <div class="sg-team"><TeamLogo :src="game.home?.logo" :name="game.home?.name" size="lg" /><strong>{{ game.home?.name }}</strong><small>Home</small></div>
+            <div class="sg-team"><TeamLogo :src="game.home?.logo" :name="game.home?.name" size="lg" /><strong>{{ game.home?.name }}</strong><small v-if="!duel">Home</small></div>
             <div class="sg-center" :class="stateClass">
               <span class="sg-status"><i v-if="stateClass === 'live'" class="bt-live-dot"></i>{{ statusText }}</span>
-              <b v-if="played" class="sg-nums"><span>{{ homeScore }}</span><i>–</i><span>{{ awayScore }}</span></b>
+              <b v-if="played" class="sg-nums"><template v-if="sport === 'mma'"><span>{{ homeScore > awayScore ? 'WIN' : 'LOSS' }}</span><i>–</i><span>{{ awayScore > homeScore ? 'WIN' : 'LOSS' }}</span></template><template v-else><span>{{ homeScore }}</span><i>–</i><span>{{ awayScore }}</span></template></b>
               <b v-else class="sg-nums sg-clock">{{ timeOnly }}</b>
               <small v-if="game.venue">{{ game.venue }}</small>
             </div>
-            <div class="sg-team"><TeamLogo :src="game.away?.logo" :name="game.away?.name" size="lg" /><strong>{{ game.away?.name }}</strong><small>Away</small></div>
+            <div class="sg-team"><TeamLogo :src="game.away?.logo" :name="game.away?.name" size="lg" /><strong>{{ game.away?.name }}</strong><small v-if="!duel">Away</small></div>
           </div>
         </div>
       </div>
@@ -54,7 +54,12 @@
             <div><dt>Status</dt><dd>{{ statusText }}</dd></div>
           </dl>
         </section>
-        <section v-if="game.projection" class="sg-panel">
+        <section v-if="game.projection && duel" class="sg-panel">
+          <h3>Win probability</h3>
+          <div class="sg-proj"><b class="num">{{ winPct }}%</b><div class="sg-bar"><i :style="{ width: winPct + '%' }"></i></div><b class="num">{{ 100 - winPct }}%</b></div>
+          <p class="sg-note">{{ game.home?.name }} vs {{ game.away?.name }}. Model estimate from Elo ratings<template v-if="game.projection.surface && game.projection.surface !== 'all'"> on {{ game.projection.surface }}</template>. Not a guarantee.</p>
+        </section>
+        <section v-else-if="game.projection" class="sg-panel">
           <h3>Model projection</h3>
           <div class="sg-proj"><b class="num">{{ fmt(game.projection.projAway) }}</b><div class="sg-bar"><i :style="{ width: homeWidth + '%' }"></i></div><b class="num">{{ fmt(game.projection.projHome) }}</b></div>
           <p class="sg-note">{{ game.away?.abbr || 'Away' }} vs {{ game.home?.abbr || 'Home' }} projected score. Pre-game estimate, not live.</p>
@@ -71,12 +76,15 @@ import { RouterLink, useRoute } from 'vue-router';
 import { api } from '../services/api';
 import TeamLogo from '../components/TeamLogo.vue';
 import LiveTracker from '../components/LiveTracker.vue';
+import { isDuel, sportLabel } from '../utils/sports';
 import HighlightCard from '../components/HighlightCard.vue';
 import SkeletonCards from '../components/SkeletonCards.vue';
 import { formatOdds } from '../utils/formatters';
 
 const route = useRoute();
 const sport = computed(() => String(route.params.sport || 'nba'));
+const duel = computed(() => isDuel(sport.value));
+const winPct = computed(() => Math.round(Number(game.value?.projection?.homeWinProb ?? 0.5) * 100));
 const game = ref<any>(null);
 const loading = ref(true);
 const live = ref<any>(null);

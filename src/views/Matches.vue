@@ -39,7 +39,7 @@
         <header><b>Basketball, American football and baseball</b><small>{{ otherLive.some((g) => g.status === 'live') ? 'Live now' : 'Just finished' }}</small></header>
         <div class="mx-other-grid">
           <RouterLink v-for="g in otherLive" :key="g._id" :to="`/sports/${g.sport}/games/${g._id}`" class="mx-og" :class="{ live: g.status === 'live' }">
-            <span class="mx-og-top"><em>{{ g.sport.toUpperCase() }}</em><span v-if="g.status === 'live'" class="mx-og-live"><i class="bt-live-dot"></i>Live</span><span v-else>Final</span></span>
+            <span class="mx-og-top"><em>{{ sportLabel(g.sport) }}</em><span v-if="g.status === 'live'" class="mx-og-live"><i class="bt-live-dot"></i>Live</span><span v-else>Final</span></span>
             <span class="mx-og-team"><span>{{ g.away?.abbr || g.away?.name }}</span><b class="num">{{ g.awayScore ?? 0 }}</b></span>
             <span class="mx-og-team"><span>{{ g.home?.abbr || g.home?.name }}</span><b class="num">{{ g.homeScore ?? 0 }}</b></span>
             <span class="mx-og-cta">{{ g.status === 'live' ? 'Open live tracker' : 'View recap' }} →</span>
@@ -121,6 +121,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { api } from '../services/api';
 import TeamLogo from '../components/TeamLogo.vue';
 import LockedPick from '../components/LockedPick.vue';
+import { sportLabel } from '../utils/sports';
 import Pagination from '../components/Pagination.vue';
 import { scrollToList } from '../composables/pagination';
 import { useAuth } from '../stores/auth';

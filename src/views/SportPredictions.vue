@@ -2,9 +2,10 @@
   <div class="pro-page page-animate"><div class="wrap">
     <section class="sport-hero">
             <h1>{{ label }} predictions</h1>
-      <p>Moneyline, spread and total picks from Elo ratings and scoring projections, checked by our AI analyst before they publish.</p>
+      <p v-if="isDuel(sport)">Match winner picks from Elo ratings{{ sport === 'tennis' ? ' with court-surface adjustments' : '' }}, checked by our AI analyst before they publish.</p>
+      <p v-else>Moneyline, spread and total picks from Elo ratings and scoring projections, checked by our AI analyst before they publish.</p>
       <div class="sport-tabs">
-        <RouterLink v-for="s in sports" :key="s" :to="`/sports/${s}`" :class="{ active: s === sport }">{{ s.toUpperCase() }}</RouterLink>
+        <RouterLink v-for="s in sports" :key="s" :to="`/sports/${s}`" :class="{ active: s === sport }">{{ sportLabel(s) }}</RouterLink>
         <span class="spacer"></span>
         <button :class="{ active: horizon === 'daily' }" @click="setHorizon('daily')">Today</button>
         <button :class="{ active: horizon === 'weekly' }" @click="setHorizon('weekly')">This week</button>
@@ -35,7 +36,8 @@
 
         <div v-if="g.projection" class="gc-proj">
           <div class="gc-bar" :title="`Home win ${homePct(g)}%`"><span :style="{ width: homePct(g) + '%' }"></span></div>
-          <small>Projected {{ g.projection.projAway?.toFixed?.(0) }}–{{ g.projection.projHome?.toFixed?.(0) }} · Home win {{ homePct(g) }}%</small>
+          <small v-if="isDuel(g.sport)">{{ g.home?.name }} {{ homePct(g) }}% · {{ g.away?.name }} {{ 100 - homePct(g) }}%</small>
+          <small v-else>Projected {{ g.projection.projAway?.toFixed?.(0) }}–{{ g.projection.projHome?.toFixed?.(0) }} · Home win {{ homePct(g) }}%</small>
         </div>
 
         <div v-if="g.predictions.length || g.status !== 'finished'" class="gc-picks">
@@ -76,6 +78,7 @@ import { RouterLink, useRoute } from 'vue-router';
 import { api } from '../services/api';
 import TeamLogo from '../components/TeamLogo.vue';
 import LockedPick from '../components/LockedPick.vue';
+import { sportLabel, isDuel } from '../utils/sports';
 import EmptyState from '../components/EmptyState.vue';
 import AiInsight from '../components/AiInsight.vue';
 import SkeletonCards from '../components/SkeletonCards.vue';
@@ -85,9 +88,9 @@ import Pagination from '../components/Pagination.vue';
 import { useClientPaging } from '../composables/pagination';
 
 const route = useRoute(), { show: toast } = useToast();
-const sports = ['nba', 'nfl', 'mlb', 'nhl'];
+const sports = ['nba', 'nfl', 'mlb', 'nhl', 'tennis', 'mma'];
 const sport = computed(() => String(route.params.sport || 'nba').toLowerCase());
-const label = computed(() => sport.value.toUpperCase());
+const label = computed(() => sportLabel(sport.value));
 const horizon = ref<'daily' | 'weekly'>('daily');
 const games = ref<any[]>([]), loading = ref(true);
 const paged = useClientPaging(games, 12);
@@ -98,9 +101,13 @@ const statusLabel = (s: string) => (s === 'finished' ? 'Final' : s === 'schedule
 const homePct = (g: any) => Math.round((g.projection?.homeWinProb || 0) * 100);
 function sides(g: any) {
   const done = g.status === 'finished' && g.homeScore != null && g.awayScore != null;
+  if (isDuel(g.sport)) return [
+    { key: 'home', team: g.home, score: g.homeScore, tag: '', winner: done && g.homeScore > g.awayScore },
+    { key: 'away', team: g.away, score: g.awayScore, tag: '', winner: done && g.awayScore > g.homeScore }
+  ];
   return [
-    { key: 'away', team: g.away, score: g.awayScore, tag: 'Away', winner: done && g.awayScore > g.homeScore },
-    { key: 'home', team: g.home, score: g.homeScore, tag: 'Home', winner: done && g.homeScore > g.awayScore }
+    { key: 'away', team: g.away, score: g.awayScore, tag: isDuel(g.sport) ? '' : 'Away', winner: done && g.awayScore > g.homeScore },
+    { key: 'home', team: g.home, score: g.homeScore, tag: isDuel(g.sport) ? '' : 'Home', winner: done && g.homeScore > g.awayScore }
   ];
 }
 

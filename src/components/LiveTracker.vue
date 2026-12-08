@@ -96,7 +96,7 @@ import FieldView from './FieldView.vue';
 interface Ev { id: string; clock: string; period: number | null; type: string; team: 'home' | 'away' | null; text: string; player?: string; scoring: boolean; score?: { home: number; away: number } }
 interface Stat { label: string; home: string; away: string; homeValue: number | null; awayValue: number | null; bar: boolean }
 interface Tracker {
-  kind: 'football' | 'basketball' | 'nfl' | 'mlb' | 'nhl';
+  kind: 'football' | 'basketball' | 'nfl' | 'mlb' | 'nhl' | 'duel';
   status: { state: 'pre' | 'in' | 'post'; detail: string; short: string; period: number; clock: string; minute: number | null; halftime: boolean };
   progress: number;
   home: { name: string; abbr: string; logo: string; color: string | null; score: number };

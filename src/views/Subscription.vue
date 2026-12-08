@@ -113,7 +113,7 @@ function priceLabel(p: any, i: 'month' | 'year') {
 }
 function features(id: string) {
   return id === 'premium'
-    ? ['Every pick, including Premium selections', 'Full AI reasoning on each pick', 'Football, NBA, NFL, MLB and NHL', 'Private Premium Telegram channel', 'Live scores, odds and match centre']
+    ? ['Every pick, including Premium selections', 'Full AI reasoning on each pick', 'Football, NBA, NFL, MLB, NHL, tennis and UFC', 'Private Premium Telegram channel', 'Live scores, odds and match centre']
     : ['Free daily picks', 'Live scores, odds and match centre', 'Full results history', 'Dropping odds'];
 }
 

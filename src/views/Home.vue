@@ -54,6 +54,8 @@
           <li><RouterLink to="/sports/nfl"><b>NFL</b><span>Elo and market lines</span></RouterLink></li>
           <li><RouterLink to="/sports/mlb"><b>MLB</b><span>Run lines and totals</span></RouterLink></li>
           <li><RouterLink to="/sports/nhl"><b>NHL</b><span>Puck lines and totals</span></RouterLink></li>
+          <li><RouterLink to="/sports/tennis"><b>Tennis</b><span>ATP and WTA match winners</span></RouterLink></li>
+          <li><RouterLink to="/sports/mma"><b>UFC</b><span>Fight winners</span></RouterLink></li>
         </ul>
       </aside>
     </section>
