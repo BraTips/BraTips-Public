@@ -31,7 +31,10 @@
         <nav class="md-tabs" role="tablist" aria-label="Match sections">
           <button v-for="tab in tabs" :key="tab.id" type="button" role="tab" :aria-selected="activeTab === tab.id" :class="{ active: activeTab === tab.id }" @click="activeTab = tab.id; tabChosen = true">{{ tab.label }}</button>
         </nav>
-        <HighlightCard v-if="match.status === 'finished' && ['tracker','overview'].includes(activeTab)" :h="match.highlight" />
+        <template v-if="activeTab === 'highlights'">
+          <HighlightCard :h="match.highlight" placeholder />
+          <button type="button" class="md-recap-link" @click="activeTab = 'tracker'; tabChosen = true">See the full match recap →</button>
+        </template>
 
         <template v-if="activeTab === 'chat'">
           <MatchChat :match-id="match._id" :live="match.status === 'live'" />
@@ -111,7 +114,7 @@
         </section>
 
         <section v-else-if="activeTab === 'tracker'" class="md-panel">
-          <header class="md-head"><h2>Match tracker</h2><span class="md-sub">Goals, cards and stats, live</span></header>
+          <header class="md-head"><h2>{{ match.status === 'finished' ? 'Match recap' : 'Match tracker' }}</h2><span class="md-sub">{{ match.status === 'finished' ? 'Final events and stats' : 'Goals, cards and stats, live' }}</span></header>
           <LiveTracker :url="`/matches/${match._id}/tracker`" @update="onTracker" />
         </section>
 
@@ -179,7 +182,8 @@ const loading = ref(true);
 const activeTab = ref('overview');
 let tabChosen = false, loadedId = '';
 let refreshTimer:any=null;
-const tabs = [{id:'tracker',label:'Tracker'},{id:'overview',label:'Picks & odds'},{id:'chat',label:'Chat'},{id:'stats',label:'Stats'},{id:'h2h',label:'H2H'},{id:'table',label:'Standings'}];
+const baseTabs = [{id:'overview',label:'Picks & odds'},{id:'chat',label:'Chat'},{id:'stats',label:'Stats'},{id:'h2h',label:'H2H'},{id:'table',label:'Standings'}];
+const tabs = computed(() => match.value?.status === 'finished' ? [{id:'highlights',label:'Highlights'},{id:'tracker',label:'Recap'},...baseTabs] : [{id:'tracker',label:'Tracker'},...baseTabs]);
 const live = ref<any>(null);
 function onTracker(t:any){ live.value=t; }
 const liveHome = computed(() => live.value?.source==='espn' ? live.value.home.score : (match.value?.homeScore ?? 0));
@@ -234,7 +238,9 @@ async function load(){
     const results=await Promise.all(requests);
     match.value=results[0].data; odds.value=results[1].data||[]; predictions.value=results[2].data||[]; research.value=results[3].data||{};
     selectedPrediction.value=results[4]?.data || predictions.value.find((p:any)=>String(p._id)===selectedId) || null;
-    if(!tabChosen) activeTab.value = ['live','finished'].includes(match.value?.status) ? 'tracker' : 'overview';
+    if(!tabChosen) activeTab.value = match.value?.status === 'finished' ? 'highlights' : match.value?.status === 'live' ? 'tracker' : 'overview';
+    // Highlights is the default view after full time, so fetch the final events once for the hero and the goals list.
+    if(match.value?.status === 'finished' && !live.value) api.get(`/matches/${id}/tracker`).then((r:any)=>{ if(r?.data) onTracker(r.data); }).catch(()=>{});
   } catch(e){ match.value=null; } finally { loading.value=false; }
 }
 watch(() => route.fullPath, () => { load(); });
@@ -366,4 +372,5 @@ onUnmounted(() => { if (refreshTimer) window.clearInterval(refreshTimer); });
 .md-scorers em { font-style: normal; color: rgba(255,255,255,.5); }
 .md-mini { width: 120px; height: 4px; border-radius: 99px; background: rgba(255,255,255,.18); overflow: hidden; margin-top: 4px; }
 .md-mini i { display: block; height: 100%; background: var(--signal); transition: width .6s ease; }
+.md-recap-link { background: none; border: 0; color: var(--signal); font: 700 14px var(--font-body); cursor: pointer; padding: 4px 0; justify-self: start; }
 </style>
