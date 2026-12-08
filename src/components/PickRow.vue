@@ -17,9 +17,11 @@
     </div>
     <div class="bt-pick">
       <div class="bt-pick-label">
-        <span v-if="p.isPremium" class="bt-chip premium">Premium</span>
-        <span v-else-if="p.aiControlled" class="bt-chip ai">AI pick</span>
-        <span v-else>Tip</span>
+        <template v-if="!p.locked">
+          <span v-if="p.isPremium" class="bt-chip premium">Premium</span>
+          <span v-else-if="p.aiControlled" class="bt-chip ai">AI pick</span>
+          <span v-else>Tip</span>
+        </template>
         <span v-if="status === 'won' || status === 'lost'" :class="['bt-chip', status]">{{ status === 'won' ? 'Won' : 'Lost' }}</span>
       </div>
       <div class="bt-pick-value" :class="{ 'is-locked': p.locked }"><LockedPick v-if="p.locked" /><template v-else>{{ p.prediction }}</template></div>

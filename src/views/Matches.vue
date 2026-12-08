@@ -89,9 +89,11 @@
             <span class="mx-pick">
               <template v-if="m.pick">
                 <span class="mx-pick-tag">
-                  <span v-if="m.pick.isPremium" class="bt-chip premium">Premium</span>
-                  <span v-else-if="m.pick.aiControlled" class="bt-chip ai">AI pick</span>
-                  <span v-else class="bt-chip">Pick</span>
+                  <template v-if="!m.pick.locked">
+                    <span v-if="m.pick.isPremium" class="bt-chip premium">Premium</span>
+                    <span v-else-if="m.pick.aiControlled" class="bt-chip ai">AI pick</span>
+                    <span v-else class="bt-chip">Pick</span>
+                  </template>
                   <span v-if="m.pick.status === 'won'" class="bt-chip won">Won</span>
                   <span v-else-if="m.pick.status === 'lost'" class="bt-chip lost">Lost</span>
                 </span>
@@ -108,10 +110,12 @@
       <Pagination :page="page" :pages="pages" :total="total" :per-page="perPage" @change="goPage" />
       <p v-if="updatedAt" class="mx-updated">Updated {{ updatedAt }}. {{ autoText }}</p>
     </div>
-  </div>
+    <ChannelsStrip />
+</div>
 </template>
 
 <script setup lang="ts">
+import ChannelsStrip from '../components/ChannelsStrip.vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { api } from '../services/api';

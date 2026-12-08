@@ -51,10 +51,12 @@
         <RouterLink to="/subscription" class="btn">View plans</RouterLink>
       </section>
     </div>
-  </div>
+    <ChannelsStrip />
+</div>
 </template>
 
 <script setup lang="ts">
+import ChannelsStrip from '../components/ChannelsStrip.vue';
 import { computed, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { api } from '../services/api';

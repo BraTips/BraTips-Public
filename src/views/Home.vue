@@ -23,7 +23,7 @@
                 <small>{{ p.league || p.matchId?.leagueId?.name }}</small>
               </span>
               <span class="board-pick">
-                <small>{{ p.isPremium ? 'Premium' : p.aiControlled ? 'AI pick' : 'Tipster pick' }}</small>
+                <small v-if="!p.locked">{{ p.isPremium ? 'Premium' : p.aiControlled ? 'AI pick' : 'Tipster pick' }}</small>
                 <b :class="{ 'is-locked': p.locked }"><LockedPick v-if="p.locked" /><template v-else>{{ p.prediction }}</template></b>
               </span>
               <span class="board-odds" :class="{ 'is-locked': p.locked }">{{ p.locked ? '—' : formatOdds(p.odds) }}</span>

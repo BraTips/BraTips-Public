@@ -41,8 +41,8 @@
         <div v-if="g.predictions.length || g.status !== 'finished'" class="gc-picks">
           <section v-for="p in g.predictions" :key="p._id" class="gc-pick">
             <div class="gc-pick-head">
-              <span v-if="p.isPremium" class="chip gold">PREMIUM</span>
-              <span v-else class="chip green">FREE PICK</span>
+              <span v-if="p.isPremium && !p.locked" class="chip gold">PREMIUM</span>
+              <span v-else-if="!p.isPremium" class="chip green">FREE PICK</span>
               <span v-if="p.status !== 'published'" :class="['chip', 'result', p.status]">{{ p.status.toUpperCase() }}</span>
             </div>
             <LockedPick v-if="p.locked" block />
