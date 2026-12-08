@@ -10,6 +10,8 @@
         <span class="lt-upd">{{ tracker.source === 'espn' ? 'Updated ' + ago : 'Basic score only' }}</span>
       </header>
 
+      <PitchTracker v-if="tracker.kind === 'football'" :tracker="tracker" />
+
       <!-- Progress through the game, with real events pinned on it. -->
       <div class="lt-progress" role="img" :aria-label="`Game is ${Math.round(tracker.progress * 100)}% complete`">
         <div class="lt-track"><i :style="{ width: tracker.progress * 100 + '%' }"></i></div>
@@ -34,15 +36,7 @@
         <div class="lt-duel"><div v-if="sit.pitcher"><small>Pitching</small><b>{{ sit.pitcher }}</b></div><div v-if="sit.batter"><small>At bat</small><b>{{ sit.batter }}</b></div></div>
       </div>
 
-      <div v-if="tracker.kind === 'nfl' && sit" class="lt-sit lt-nfl">
-        <div class="lt-field" role="img" aria-label="Field position">
-          <span class="lt-zone l">{{ tracker.home.abbr }}</span><span class="lt-zone r">{{ tracker.away.abbr }}</span>
-          <i v-for="n in 9" :key="n" class="lt-yard" :style="{ left: n * 10 + '%' }"></i>
-          <b v-if="ballPct !== null" class="lt-ball" :style="{ left: ballPct + '%' }" :class="sit.possession"></b>
-        </div>
-        <div class="lt-dd"><b>{{ sit.text || 'Drive in progress' }}</b><small v-if="sit.possessionText">{{ sit.possessionText }}</small><span v-if="sit.redZone" class="lt-rz">Red zone</span></div>
-        <p v-if="sit.lastPlay" class="lt-last">{{ sit.lastPlay }}</p>
-      </div>
+      <FieldView v-if="tracker.kind === 'nfl' && sit" :home="tracker.home.abbr" :away="tracker.away.abbr" :home-color="tracker.home.color" :away-color="tracker.away.color" :situation="sit" />
 
       <!-- Lead over time (from real scoring plays). -->
       <div v-if="lead.length > 1" class="lt-lead">
@@ -53,6 +47,8 @@
           <polyline :points="leadLine" fill="none" stroke="var(--ink)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
         </svg>
       </div>
+
+      <CourtShots v-if="tracker.kind === 'basketball' && tracker.shots?.length" :shots="tracker.shots" :home="tracker.home.abbr || tracker.home.name" :away="tracker.away.abbr || tracker.away.name" />
 
       <!-- Score by period. -->
       <div v-if="tracker.periods.length" class="lt-box" role="table" aria-label="Score by period">
@@ -93,6 +89,9 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { api } from '../services/api';
 import SkeletonCards from './SkeletonCards.vue';
+import PitchTracker from './PitchTracker.vue';
+import CourtShots from './CourtShots.vue';
+import FieldView from './FieldView.vue';
 
 interface Ev { id: string; clock: string; period: number | null; type: string; team: 'home' | 'away' | null; text: string; player?: string; scoring: boolean; score?: { home: number; away: number } }
 interface Stat { label: string; home: string; away: string; homeValue: number | null; awayValue: number | null; bar: boolean }
@@ -103,7 +102,7 @@ interface Tracker {
   home: { name: string; abbr: string; logo: string; color: string | null; score: number };
   away: { name: string; abbr: string; logo: string; color: string | null; score: number };
   periods: { label: string; home: string; away: string }[];
-  events: Ev[]; stats: Stat[]; situation: any; venue?: string; source: 'espn' | 'database'; updatedAt: string;
+  events: Ev[]; stats: Stat[]; situation: any; feed: any[]; lineups: { home: any; away: any }; shots: any[]; venue?: string; source: 'espn' | 'database'; updatedAt: string;
 }
 
 const props = defineProps<{ url: string }>();
@@ -161,15 +160,6 @@ const ticks = computed(() => {
 const sit = computed(() => tracker.value?.situation || null);
 // Diamond: first base on the right, second at the top, third on the left (order matches situation.bases).
 const bases = [{ x: 106, y: 60 }, { x: 60, y: 14 }, { x: 14, y: 60 }];
-const ballPct = computed<number | null>(() => {
-  const t = tracker.value; const s = sit.value; if (!t || !s?.possessionText) return null;
-  const m = String(s.possessionText).match(/([A-Za-z]{2,4})\s+(\d{1,2})$/); if (!m) return null;
-  const yd = Math.min(50, Number(m[2]));
-  // Home defends the left end zone: a ball on the home team's own N yard line sits N yards from the left goal line.
-  const fromLeft = m[1].toUpperCase() === (t.home.abbr || '').toUpperCase() ? yd : 100 - yd;
-  return 8 + (fromLeft / 100) * 84;
-});
-
 // Score-flow chart from scoring plays that carry a running score.
 const LW = 400, LH = 90;
 const lead = computed(() => {
@@ -248,23 +238,13 @@ function share(s: Stat) { const a = s.homeValue ?? 0, b = s.awayValue ?? 0; retu
 .lt-base.on { fill: var(--gold); stroke: var(--gold); }
 .lt-count { display: grid; gap: 8px; }
 .lt-count div { display: grid; grid-template-columns: 56px auto; align-items: center; gap: 8px; }
-.lt-count small, .lt-duel small, .lt-dd small { color: var(--muted); font-size: 12px; }
+.lt-count small, .lt-duel small { color: var(--muted); font-size: 12px; }
 .lt-count span { display: flex; gap: 5px; }
 .lt-count i { width: 12px; height: 12px; border-radius: 50%; background: var(--line); }
 .lt-count i.on { background: var(--pitch); }
 .lt-count i.on.k { background: var(--loss); }
 .lt-duel { display: grid; gap: 8px; min-width: 0; }
 .lt-duel b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.lt-field { position: relative; height: 64px; border-radius: 10px; background: color-mix(in srgb, var(--pitch) 85%, #000); overflow: hidden; }
-.lt-zone { position: absolute; top: 0; bottom: 0; width: 8%; display: grid; place-items: center; font: 800 11px var(--font-display); color: #fff; background: rgba(0,0,0,.28); letter-spacing: .04em; }
-.lt-zone.l { left: 0; } .lt-zone.r { right: 0; }
-.lt-yard { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.28); margin-left: 0; }
-.lt-ball { position: absolute; top: 50%; width: 18px; height: 12px; margin: -6px 0 0 -9px; border-radius: 50%; background: #8a5a2b; box-shadow: 0 0 0 2px #fff; }
-.lt-dd { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 12px; }
-.lt-dd b { font: 800 20px/1.1 var(--font-display); }
-.lt-rz { padding: 2px 8px; border-radius: 99px; background: var(--loss); color: #fff; font-size: 11.5px; font-weight: 700; }
-.lt-last { margin: 0; font-size: 13.5px; color: var(--muted); }
 
 .lt-sub { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .lt-sub b { font: 800 16px var(--font-display); text-transform: uppercase; }
