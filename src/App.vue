@@ -10,7 +10,7 @@
         </RouterLink>
 
         <nav class="bt-nav" aria-label="Primary" ref="desktopNavEl">
-          <RouterLink to="/matches">Matches</RouterLink>
+          <RouterLink to="/matches">Matches</RouterLink><RouterLink to="/game">Game</RouterLink>
           <div v-for="menu in menus" :key="menu.key" class="bt-menu" :class="{ open: openMenu === menu.key }">
             <button type="button" :aria-expanded="openMenu === menu.key" @click="toggleMenu(menu.key)">
               {{ menu.label }}

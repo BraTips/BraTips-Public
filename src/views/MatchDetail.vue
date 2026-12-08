@@ -31,8 +31,14 @@
         <nav class="md-tabs" role="tablist" aria-label="Match sections">
           <button v-for="tab in tabs" :key="tab.id" type="button" role="tab" :aria-selected="activeTab === tab.id" :class="{ active: activeTab === tab.id }" @click="activeTab = tab.id; tabChosen = true">{{ tab.label }}</button>
         </nav>
+        <HighlightCard v-if="match.status === 'finished' && ['tracker','overview'].includes(activeTab)" :h="match.highlight" />
+
+        <template v-if="activeTab === 'chat'">
+          <MatchChat :match-id="match._id" :live="match.status === 'live'" />
+        </template>
 
         <template v-if="activeTab === 'overview'">
+          <GameWidget v-if="match.status === 'scheduled'" :match="match" />
           <section v-if="selectedPrediction" class="md-panel md-feature">
             <header class="md-head"><h2>{{ selectedPrediction.tipsterId?.name || 'Tipster pick' }}</h2><span v-if="selectedPrediction.isPremium" class="bt-chip premium">Premium</span></header>
             <div class="md-pick-big">
@@ -141,6 +147,9 @@
 </template>
 
 <script setup lang="ts">
+import MatchChat from '../components/MatchChat.vue';
+import HighlightCard from '../components/HighlightCard.vue';
+import GameWidget from '../components/GameWidget.vue';
 import AiInsight from '../components/AiInsight.vue';
 import LiveTracker from '../components/LiveTracker.vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
@@ -170,7 +179,7 @@ const loading = ref(true);
 const activeTab = ref('overview');
 let tabChosen = false, loadedId = '';
 let refreshTimer:any=null;
-const tabs = [{id:'tracker',label:'Tracker'},{id:'overview',label:'Picks & odds'},{id:'stats',label:'Stats'},{id:'h2h',label:'H2H'},{id:'table',label:'Standings'}];
+const tabs = [{id:'tracker',label:'Tracker'},{id:'overview',label:'Picks & odds'},{id:'chat',label:'Chat'},{id:'stats',label:'Stats'},{id:'h2h',label:'H2H'},{id:'table',label:'Standings'}];
 const live = ref<any>(null);
 function onTracker(t:any){ live.value=t; }
 const liveHome = computed(() => live.value?.source==='espn' ? live.value.home.score : (match.value?.homeScore ?? 0));

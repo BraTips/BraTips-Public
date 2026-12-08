@@ -57,6 +57,7 @@
       </aside>
     </section>
 
+    <ForYou />
     <section v-if="bot.length" class="wrap bt-section">
       <div class="bt-section-head">
         <div><h2>Bet of the Day</h2><p>Two featured selections, picked by our AI and published every morning.</p></div>
@@ -131,6 +132,7 @@
         </ol>
       </div>
     </section>
+    <ChannelsStrip />
     <section class="wrap bt-section earn" aria-labelledby="earn-h">
       <div class="earn-card">
         <div class="earn-copy">
@@ -159,6 +161,8 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '../services/api';
 import TeamLogo from '../components/TeamLogo.vue';
+import ForYou from '../components/ForYou.vue';
+import ChannelsStrip from '../components/ChannelsStrip.vue';
 import PickRow from '../components/PickRow.vue';
 import { formatOdds } from '../utils/formatters';
 
