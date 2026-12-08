@@ -6,14 +6,15 @@
         <div v-if="match" class="md-score">
           <p class="md-meta"><img v-if="match.leagueId?.logo" :src="match.leagueId.logo" alt="" /><b>{{ leagueName }}</b><span>{{ kickoffDay }}</span></p>
           <div class="md-teams">
-            <div class="md-team"><TeamLogo :src="home.logo" :name="home.name" size="lg" /><strong>{{ home.name }}</strong><button v-if="auth.isLoggedIn && home._id" type="button" class="md-follow" :class="{ on: favs.isTeam(home._id) }" :aria-pressed="favs.isTeam(home._id)" @click="followTeam(home)">{{ favs.isTeam(home._id) ? 'Following' : 'Follow' }}</button></div>
+            <div class="md-team"><TeamLogo :src="home.logo" :name="home.name" size="lg" /><strong>{{ home.name }}</strong><ul v-if="scorers.home.length" class="md-scorers"><li v-for="g in scorers.home" :key="g.id">{{ g.name }} <em>{{ g.min }}</em></li></ul><button v-if="auth.isLoggedIn && home._id" type="button" class="md-follow" :class="{ on: favs.isTeam(home._id) }" :aria-pressed="favs.isTeam(home._id)" @click="followTeam(home)">{{ favs.isTeam(home._id) ? 'Following' : 'Follow' }}</button></div>
             <div class="md-center" :class="match.status">
-              <span class="md-status"><i v-if="match.status === 'live'" class="bt-live-dot"></i>{{ statusText }}</span>
-              <b v-if="isPlayed" class="md-nums"><span>{{ match.homeScore ?? 0 }}</span><i>–</i><span>{{ match.awayScore ?? 0 }}</span></b>
+              <span class="md-status"><i v-if="match.status === 'live'" class="bt-live-dot"></i>{{ statusText }}<template v-if="match.status === 'live' && liveClock"> · {{ liveClock }}</template></span>
+              <b v-if="isPlayed" class="md-nums"><span>{{ liveHome }}</span><i>–</i><span>{{ liveAway }}</span></b>
               <b v-else class="md-nums md-clock">{{ time(match.kickoff) }}</b>
               <small v-if="match.venue?.name">{{ match.venue.name }}</small>
+              <div v-if="match.status === 'live'" class="md-mini" aria-hidden="true"><i :style="{ width: (live?.progress || 0) * 100 + '%' }"></i></div>
             </div>
-            <div class="md-team"><TeamLogo :src="away.logo" :name="away.name" size="lg" /><strong>{{ away.name }}</strong><button v-if="auth.isLoggedIn && away._id" type="button" class="md-follow" :class="{ on: favs.isTeam(away._id) }" :aria-pressed="favs.isTeam(away._id)" @click="followTeam(away)">{{ favs.isTeam(away._id) ? 'Following' : 'Follow' }}</button></div>
+            <div class="md-team"><TeamLogo :src="away.logo" :name="away.name" size="lg" /><strong>{{ away.name }}</strong><ul v-if="scorers.away.length" class="md-scorers"><li v-for="g in scorers.away" :key="g.id">{{ g.name }} <em>{{ g.min }}</em></li></ul><button v-if="auth.isLoggedIn && away._id" type="button" class="md-follow" :class="{ on: favs.isTeam(away._id) }" :aria-pressed="favs.isTeam(away._id)" @click="followTeam(away)">{{ favs.isTeam(away._id) ? 'Following' : 'Follow' }}</button></div>
           </div>
           <div v-if="oneXTwo.length" class="md-prices">
             <div v-for="(x, i) in oneXTwo" :key="x.k" class="md-price"><span>{{ x.k }} <em>{{ x.l }}</em></span><b class="num">{{ x.o ? price(x.o.value) : '–' }}</b><small v-if="implied[i]">{{ implied[i] }}% implied</small></div>
@@ -28,7 +29,7 @@
     <main v-else class="wrap md-layout">
       <div class="md-main">
         <nav class="md-tabs" role="tablist" aria-label="Match sections">
-          <button v-for="tab in tabs" :key="tab.id" type="button" role="tab" :aria-selected="activeTab === tab.id" :class="{ active: activeTab === tab.id }" @click="activeTab = tab.id">{{ tab.label }}</button>
+          <button v-for="tab in tabs" :key="tab.id" type="button" role="tab" :aria-selected="activeTab === tab.id" :class="{ active: activeTab === tab.id }" @click="activeTab = tab.id; tabChosen = true">{{ tab.label }}</button>
         </nav>
 
         <template v-if="activeTab === 'overview'">
@@ -103,12 +104,9 @@
           <div v-else class="md-empty"><b>No previous meetings found</b>These teams have not met in the past year of results we hold.</div>
         </section>
 
-        <section v-else-if="activeTab === 'events'" class="md-panel">
-          <header class="md-head"><h2>Timeline</h2></header>
-          <ol v-if="research.events?.length" class="md-events">
-            <li v-for="(event, index) in research.events" :key="event.id || index" :class="eventClass(event)"><span class="md-min num">{{ event.minute || event.time?.minute || '–' }}'</span><i class="md-dot"></i><span class="md-ev"><b>{{ eventLabel(event) }}</b><small>{{ eventPlayer(event) }}</small></span></li>
-          </ol>
-          <div v-else class="md-empty"><b>No events yet</b>Goals, cards and substitutions appear here during the game.</div>
+        <section v-else-if="activeTab === 'tracker'" class="md-panel">
+          <header class="md-head"><h2>Match tracker</h2><span class="md-sub">Goals, cards and stats, live</span></header>
+          <LiveTracker :url="`/matches/${match._id}/tracker`" @update="onTracker" />
         </section>
 
         <section v-else-if="activeTab === 'table'" class="md-panel">
@@ -144,6 +142,7 @@
 
 <script setup lang="ts">
 import AiInsight from '../components/AiInsight.vue';
+import LiveTracker from '../components/LiveTracker.vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { api } from '../services/api';
@@ -169,8 +168,15 @@ const selectedPrediction = ref<any>(null);
 const research = ref<any>({});
 const loading = ref(true);
 const activeTab = ref('overview');
+let tabChosen = false, loadedId = '';
 let refreshTimer:any=null;
-const tabs = [{id:'overview',label:'Overview'},{id:'stats',label:'Stats'},{id:'h2h',label:'H2H'},{id:'events',label:'Events'},{id:'table',label:'Standings'}];
+const tabs = [{id:'tracker',label:'Tracker'},{id:'overview',label:'Picks & odds'},{id:'stats',label:'Stats'},{id:'h2h',label:'H2H'},{id:'table',label:'Standings'}];
+const live = ref<any>(null);
+function onTracker(t:any){ live.value=t; }
+const liveHome = computed(() => live.value?.source==='espn' ? live.value.home.score : (match.value?.homeScore ?? 0));
+const liveAway = computed(() => live.value?.source==='espn' ? live.value.away.score : (match.value?.awayScore ?? 0));
+const liveClock = computed(() => live.value?.status?.halftime ? 'HT' : (live.value?.status?.clock || ''));
+const scorers = computed(() => { const out:any={home:[],away:[]}; for(const e of (live.value?.events||[])){ if(!['goal','penalty','own-goal'].includes(e.type)||!e.team) continue; out[e.team].push({id:e.id,name:(e.player||'Goal')+(e.type==='own-goal'?' (OG)':e.type==='penalty'?' (P)':''),min:/['+]/.test(e.clock)?e.clock:`${e.clock}'`}); } return out; });
 
 const home = computed(() => match.value?.homeTeamId || {});
 const away = computed(() => match.value?.awayTeamId || {});
@@ -206,14 +212,12 @@ function movement(v:any){return v==null?'—':`${Number(v)>0?'+':''}${Number(v).
 function movementClass(v:any){return v==null?'muted':Number(v)<0?'move-down':'move-up'}
 function oddKey(o:any){return `${o.bookmakerId||0}-${o.marketId||0}-${o.label}`}
 function predictionPath(id:string){return `/predictions/${id}`}
-function eventLabel(event:any){const value=event.type?.name||event.type?.developer_name||event.type_name||event.name||'Match event';return String(value).replace(/_/g,' ')}
-function eventPlayer(event:any){return event.player?.name||event.player_name||event.participant?.name||event.assist?.name||event.result||event.team?.name||''}
-function eventClass(event:any){const value=eventLabel(event).toLowerCase();return value.includes('yellow')?'yellow-card':value.includes('red')?'red-card':value.includes('goal')?'goal-event':value.includes('sub')?'sub-event':''}
 function standingName(id:any){return id===home.value.externalId?home.value.name:id===away.value.externalId?away.value.name:'Team'}
 async function load(){
   loading.value=true;
   try{
     const id=String(route.params.id);
+    if(loadedId!==id){ tabChosen=false; loadedId=id; live.value=null; }
     const selectedId=String(route.query.prediction || '');
     const requests:any[]=[api.get(`/matches/${id}`),api.get(`/matches/${id}/odds`),api.get(`/matches/${id}/prediction`),api.get(`/matches/${id}/research`)];
     if(selectedId) requests.push(api.get(`/predictions/${selectedId}`).catch(()=>({data:null})));
@@ -221,10 +225,11 @@ async function load(){
     const results=await Promise.all(requests);
     match.value=results[0].data; odds.value=results[1].data||[]; predictions.value=results[2].data||[]; research.value=results[3].data||{};
     selectedPrediction.value=results[4]?.data || predictions.value.find((p:any)=>String(p._id)===selectedId) || null;
+    if(!tabChosen) activeTab.value = ['live','finished'].includes(match.value?.status) ? 'tracker' : 'overview';
   } catch(e){ match.value=null; } finally { loading.value=false; }
 }
 watch(() => route.fullPath, () => { load(); });
-onMounted(async () => { await load(); refreshTimer = window.setInterval(async () => { if (match.value?.status === 'live') { try { const id=String(route.params.id); const [m,o,r]=await Promise.all([api.get(`/matches/${id}`),api.get(`/matches/${id}/odds?mode=inplay`),api.get(`/matches/${id}/research`)]); match.value=m.data; research.value=r.data||research.value; if ((o.data||[]).length) odds.value=o.data; } catch {} } }, 15000); });
+onMounted(async () => { await load(); refreshTimer = window.setInterval(async () => { if (match.value?.status === 'live') { try { const id=String(route.params.id); const [m,o]=await Promise.all([api.get(`/matches/${id}`),api.get(`/matches/${id}/odds?mode=inplay`)]); match.value=m.data; if ((o.data||[]).length) odds.value=o.data; } catch {} } }, 15000); });
 onUnmounted(() => { if (refreshTimer) window.clearInterval(refreshTimer); });
 </script>
 <style scoped>
@@ -348,4 +353,8 @@ onUnmounted(() => { if (refreshTimer) window.clearInterval(refreshTimer); });
   .md-h2h-date { grid-column: 1 / -1; }
   .md-panel { padding: 14px; }
 }
+.md-scorers { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 2px; font-size: 12.5px; color: rgba(255,255,255,.75); font-weight: 400; }
+.md-scorers em { font-style: normal; color: rgba(255,255,255,.5); }
+.md-mini { width: 120px; height: 4px; border-radius: 99px; background: rgba(255,255,255,.18); overflow: hidden; margin-top: 4px; }
+.md-mini i { display: block; height: 100%; background: var(--signal); transition: width .6s ease; }
 </style>

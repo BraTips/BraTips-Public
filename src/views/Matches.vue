@@ -35,6 +35,18 @@
         </label>
       </div>
 
+      <section v-if="showOther" class="mx-other" aria-label="Live in other sports">
+        <header><b>Basketball, American football and baseball</b><small>{{ otherLive.some((g) => g.status === 'live') ? 'Live now' : 'Just finished' }}</small></header>
+        <div class="mx-other-grid">
+          <RouterLink v-for="g in otherLive" :key="g._id" :to="`/sports/${g.sport}/games/${g._id}`" class="mx-og" :class="{ live: g.status === 'live' }">
+            <span class="mx-og-top"><em>{{ g.sport.toUpperCase() }}</em><span v-if="g.status === 'live'" class="mx-og-live"><i class="bt-live-dot"></i>Live</span><span v-else>Final</span></span>
+            <span class="mx-og-team"><span>{{ g.away?.abbr || g.away?.name }}</span><b class="num">{{ g.awayScore ?? 0 }}</b></span>
+            <span class="mx-og-team"><span>{{ g.home?.abbr || g.home?.name }}</span><b class="num">{{ g.homeScore ?? 0 }}</b></span>
+            <span class="mx-og-cta">{{ g.status === 'live' ? 'Open live tracker' : 'View recap' }} →</span>
+          </RouterLink>
+        </div>
+      </section>
+
       <div v-if="loading && !rows.length" class="mx-groups">
         <section v-for="g in 2" :key="g" class="mx-group">
           <div class="mx-group-head"><span class="bt-skel" style="width:180px;height:16px"></span></div>
@@ -169,7 +181,10 @@ function applySearch() { setQuery({ q: searchInput.value.trim() }); }
 function goPage(p: number) { router.push({ query: { ...route.query, page: p > 1 ? String(p) : undefined } }); scrollToList(anchor.value); }
 
 let timer: number | undefined;
+const otherLive = ref<any[]>([]);
 const isToday = computed(() => date.value === todayIso);
+const showOther = computed(() => isToday.value && !search.value && !league.value && ['all', 'live'].includes(status.value) && otherLive.value.length > 0);
+async function loadOther() { if (!isToday.value) { otherLive.value = []; return; } try { otherLive.value = ((await api.get('/sports/live/now')).data || []).slice(0, 12); } catch { /* optional strip */ } }
 const autoText = computed(() => (isToday.value ? (counts.value.live ? 'Live scores refresh every 30 seconds.' : 'Refreshes every 2 minutes.') : ''));
 function schedule() {
   if (timer) window.clearTimeout(timer);
@@ -187,6 +202,7 @@ async function load(silent = false) {
     rows.value = r.data || []; leagues.value = r.leagues || []; counts.value = r.counts || counts.value;
     total.value = Number(r.pagination?.total || 0); pages.value = Math.max(1, Number(r.pagination?.pages || 1));
     updatedAt.value = new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    loadOther();
   } catch (e: any) { error.value = e?.message || 'Please check your connection and try again.'; }
   finally { loading.value = false; }
 }
@@ -277,4 +293,18 @@ onUnmounted(() => { if (timer) window.clearTimeout(timer); });
   .mx-toolbar .bt-segment button { flex: 1; justify-content: center; padding: 7px 6px; }
   .mx-league, .mx-league select { width: 100%; max-width: none; }
 }
+.mx-other { margin-bottom: 16px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-panel); background: var(--surface); }
+.mx-other header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.mx-other header b { font: 800 16px var(--font-display); text-transform: uppercase; }
+.mx-other header small { color: var(--muted); font-size: 12.5px; }
+.mx-other-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.mx-og { display: grid; gap: 4px; padding: 12px; border-radius: 12px; background: var(--surface-2); color: var(--ink); text-decoration: none; border: 1px solid transparent; }
+.mx-og:hover { border-color: var(--ink); }
+.mx-og.live { box-shadow: inset 3px 0 0 var(--signal); }
+.mx-og-top { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+.mx-og-top em { font-style: normal; font-weight: 800; letter-spacing: .05em; color: var(--ink); }
+.mx-og-live { display: inline-flex; align-items: center; gap: 5px; color: var(--signal); font-weight: 700; }
+.mx-og-team { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+.mx-og-team b { font: 800 20px var(--font-display); }
+.mx-og-cta { margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--signal-ink); }
 </style>

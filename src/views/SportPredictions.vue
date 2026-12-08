@@ -29,6 +29,10 @@
           </div>
         </div>
 
+        <RouterLink :to="`/sports/${sport}/games/${g._id}`" :class="['gc-track', { live: g.status === 'live' }]">
+          <i v-if="g.status === 'live'" class="bt-live-dot"></i>{{ g.status === 'live' ? 'Live tracker' : g.status === 'finished' ? 'Game recap' : 'Game details' }}<span aria-hidden="true">→</span>
+        </RouterLink>
+
         <div v-if="g.projection" class="gc-proj">
           <div class="gc-bar" :title="`Home win ${homePct(g)}%`"><span :style="{ width: homePct(g) + '%' }"></span></div>
           <small>Projected {{ g.projection.projAway?.toFixed?.(0) }}–{{ g.projection.projHome?.toFixed?.(0) }} · Home win {{ homePct(g) }}%</small>
@@ -157,6 +161,7 @@ watch(sport, load, { immediate: true });
 .gc-why p{margin:8px 0 0;color:var(--muted);line-height:1.55}
 .gc-locked{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--gold-soft);border:1px dashed #e3cf9a}
 .gc-locked div{display:grid;gap:2px}.gc-locked b{font-size:14px;color:var(--ink)}.gc-locked small{font-size:11.5px;color:var(--muted)}
+.gc-track{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-size:13px;font-weight:700;text-decoration:none}.gc-track:hover{border-color:var(--ink)}.gc-track.live{background:var(--signal);border-color:var(--signal);color:#fff}
 .gc-btn{white-space:nowrap;border:1px solid var(--ink);background:var(--ink);color:var(--surface);border-radius:10px;padding:8px 12px;font-size:12.5px;font-weight:700;text-decoration:none}
 .gc-empty{margin:0;font-size:12.5px;color:var(--muted);text-align:center;padding:10px 0}
 @media (max-width:420px){.sport-grid{grid-template-columns:1fr}.gc-locked{flex-direction:column;align-items:stretch;text-align:center}}
