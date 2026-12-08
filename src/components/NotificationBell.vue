@@ -14,7 +14,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuth } from '../stores/auth'
 import { api } from '../services/api'
@@ -27,6 +27,8 @@ async function read(n:any){if(!n.read){try{await api.patch(`/me/notifications/${
 async function markAll(){try{await api.patch('/me/notifications/read-all',{});items.value.forEach(n=>n.read=true);unread.value=0}catch{toast('We could not update your notifications.','error','Notifications')}}
 function closeOnOutside(event:MouseEvent){if(open.value&&notificationRoot.value&&!notificationRoot.value.contains(event.target as Node))open.value=false}
 function closeOnEscape(event:KeyboardEvent){if(event.key==='Escape')open.value=false}
+// If a different account signs in, drop the previous account's list straight away and reload.
+watch(()=>auth.user?._id||auth.user?.id||auth.user?.email,(now,before)=>{if(now!==before){items.value=[];unread.value=0;if(now)load()}})
 onMounted(()=>{load();document.addEventListener('click',closeOnOutside);document.addEventListener('keydown',closeOnEscape)})
 onUnmounted(()=>{document.removeEventListener('click',closeOnOutside);document.removeEventListener('keydown',closeOnEscape)})
 </script>
