@@ -69,7 +69,7 @@
       <div class="wrap bt-footer-grid">
         <div class="bt-footer-brand">
           <img src="/logo-footer.svg" alt="BraTipsters" width="150" height="30" />
-          <p>Football, NBA, NFL and MLB predictions from our AI models and tipsters, with every result tracked in public.</p>
+          <p>Football, NBA, NFL, MLB and NHL predictions from our AI models and tipsters, with every result tracked in public.</p>
           <div class="bt-responsible">
             <strong>18+</strong>
             <span>Betting content is for adults of legal betting age only. Past results don't guarantee future ones. If betting stops being fun, take a break and ask for support.</span>
@@ -82,7 +82,7 @@
             <li><RouterLink to="/predictions">All predictions</RouterLink></li>
             <li><RouterLink to="/bet-of-the-day">Bet of the Day</RouterLink></li>
             <li><RouterLink to="/acca-tips">Accumulators</RouterLink></li>
-            <li><RouterLink to="/sports/nba">NBA, NFL and MLB</RouterLink></li>
+            <li><RouterLink to="/sports/nba">NBA, NFL, MLB and NHL</RouterLink></li>
             <li><RouterLink to="/results">Our results</RouterLink></li>
             <li><RouterLink to="/history">Results history</RouterLink></li>
             <li><a href="/preview">Match previews</a></li>
@@ -188,7 +188,8 @@ const menus = [
     { to: '/picks', label: 'Football' },
     { to: '/sports/nba', label: 'NBA' },
     { to: '/sports/nfl', label: 'NFL' },
-    { to: '/sports/mlb', label: 'MLB' }
+    { to: '/sports/mlb', label: 'MLB' },
+    { to: '/sports/nhl', label: 'NHL' }
   ] },
   { key: 'tipsters', label: 'Tipsters', items: [
     { to: '/tipsters', label: 'All tipsters', hint: 'Human and AI, tracked the same way' },

@@ -96,7 +96,7 @@ import FieldView from './FieldView.vue';
 interface Ev { id: string; clock: string; period: number | null; type: string; team: 'home' | 'away' | null; text: string; player?: string; scoring: boolean; score?: { home: number; away: number } }
 interface Stat { label: string; home: string; away: string; homeValue: number | null; awayValue: number | null; bar: boolean }
 interface Tracker {
-  kind: 'football' | 'basketball' | 'nfl' | 'mlb';
+  kind: 'football' | 'basketball' | 'nfl' | 'mlb' | 'nhl';
   status: { state: 'pre' | 'in' | 'post'; detail: string; short: string; period: number; clock: string; minute: number | null; halftime: boolean };
   progress: number;
   home: { name: string; abbr: string; logo: string; color: string | null; score: number };
@@ -140,8 +140,10 @@ const clockText = computed(() => {
   if (t.status.halftime) return '';
   if (t.kind === 'football') return t.status.clock;
   if (t.kind === 'mlb') return '';
+  if (t.kind === 'nhl') return `${hockeyPeriod(t.status.period)} ${t.status.clock}`;
   return `Q${t.status.period > 4 ? 'OT' : t.status.period} ${t.status.clock}`;
 });
+const hockeyPeriod = (n: number) => (n <= 3 ? `P${n}` : n === 4 ? 'OT' : 'SO');
 const ago = computed(() => { const s = Math.max(0, Math.round((now.value - new Date(tracker.value!.updatedAt).getTime()) / 1000)); return s < 8 ? 'just now' : s < 90 ? `${s}s ago` : `${Math.round(s / 60)} min ago`; });
 const totalLabel = computed(() => (tracker.value?.kind === 'mlb' ? 'R' : 'T'));
 
@@ -153,6 +155,7 @@ const ticks = computed(() => {
   const k = tracker.value?.kind;
   if (k === 'football') return [{ label: '0', left: 0 }, { label: 'HT', left: 50 }, { label: '90', left: 100 }];
   if (k === 'basketball') return [1, 2, 3, 4].map((n, i) => ({ label: `Q${n}`, left: i * 25 + 12.5 }));
+  if (k === 'nhl') return [1, 2, 3].map((n, i) => ({ label: `P${n}`, left: i * 33.33 + 16.67 }));
   if (k === 'nfl') return [1, 2, 3, 4].map((n, i) => ({ label: `Q${n}`, left: i * 25 + 12.5 }));
   return [1, 3, 5, 7, 9].map((n) => ({ label: String(n), left: ((n - 0.5) / 9) * 100 }));
 });
@@ -188,6 +191,7 @@ function whenLabel(e: Ev) {
   const k = tracker.value!.kind;
   if (k === 'football') return e.clock ? (/'|\+/.test(e.clock) ? e.clock : `${e.clock}'`) : '–';
   if (k === 'mlb') return e.clock || '';
+  if (k === 'nhl') return e.period ? `${hockeyPeriod(e.period)} ${e.clock}` : e.clock;
   return e.period ? `${e.period > 4 ? 'OT' : 'Q' + e.period} ${e.clock}` : e.clock;
 }
 function icon(e: Ev) {
@@ -230,7 +234,7 @@ function share(s: Stat) { const a = s.homeValue ?? 0, b = s.awayValue ?? 0; retu
 .lt-ticks span { position: absolute; transform: translateX(-50%); }
 .lt-ticks span:first-child { transform: none; }
 .lt-ticks span:last-child { transform: translateX(-100%); }
-.lt.k-basketball .lt-ticks span:first-child, .lt.k-basketball .lt-ticks span:last-child, .lt.k-nfl .lt-ticks span:first-child, .lt.k-nfl .lt-ticks span:last-child, .lt.k-mlb .lt-ticks span:first-child, .lt.k-mlb .lt-ticks span:last-child { transform: translateX(-50%); }
+.lt.k-basketball .lt-ticks span:first-child, .lt.k-basketball .lt-ticks span:last-child, .lt.k-nfl .lt-ticks span:first-child, .lt.k-nfl .lt-ticks span:last-child, .lt.k-nhl .lt-ticks span:first-child, .lt.k-nhl .lt-ticks span:last-child, .lt.k-mlb .lt-ticks span:first-child, .lt.k-mlb .lt-ticks span:last-child { transform: translateX(-50%); }
 
 .lt-sit { display: grid; gap: 12px; padding: 16px; border-radius: 14px; background: var(--surface-2); }
 .lt-mlb { grid-template-columns: auto auto minmax(0, 1fr); align-items: center; gap: 22px; }
