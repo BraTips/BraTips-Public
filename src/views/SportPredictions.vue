@@ -12,6 +12,12 @@
       </div>
     </section>
 
+    <section v-if="rec && rec.all.picks" class="rec-strip" aria-label="Track record">
+      <div><b>{{ rec.all.winRate }}%</b><span>win rate, {{ rec.all.picks }} settled picks</span></div>
+      <div v-if="rec.last30.picks"><b>{{ rec.last30.won }}-{{ rec.last30.lost }}</b><span>last 30 days</span></div>
+      <div v-for="b in rec.byConfidence" :key="b.range" class="rec-b"><b>{{ b.winRate }}%</b><span>won at {{ b.range }} model confidence ({{ b.picks }})</span></div>
+    </section>
+
     <div v-if="loading" class="sport-grid" aria-busy="true" :aria-label="`Loading ${label} games`"><SkeletonCards :count="6" /></div>
     <EmptyState v-else-if="!games.length" :title="`No ${label} games right now`" message="Check back on game days. Off-season sports show no games." icon="◷" />
     <div v-else ref="anchor" class="sport-grid">
@@ -111,7 +117,10 @@ function sides(g: any) {
   ];
 }
 
+const rec = ref<any>(null);
+async function loadRecord() { try { rec.value = ((await api.get('/sports/record')).data || []).find((r: any) => r.sport === sport.value) || null } catch { rec.value = null } }
 async function load() {
+  void loadRecord();
   loading.value = true;
   try { games.value = (await api.get(`/sports/${sport.value}/games?horizon=${horizon.value}`)).data || []; }
   catch { games.value = []; toast(`${label.value} predictions could not be loaded.`, 'error', label.value); }
@@ -122,6 +131,7 @@ watch(sport, load, { immediate: true });
 </script>
 
 <style scoped>
+.rec-strip{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}.rec-strip div{background:var(--surface);border:1px solid var(--line-soft);border-radius:12px;padding:9px 14px;display:flex;flex-direction:column}.rec-strip b{font-size:18px;color:var(--ink)}.rec-strip span{font-size:12px;color:var(--muted)}
 .sport-hero{padding:28px 0 18px}.sport-hero h1{margin:6px 0}
 .sport-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
 .sport-tabs a,.sport-tabs button{border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-weight:600;font-size:13.5px;background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none}

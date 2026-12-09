@@ -23,6 +23,6 @@ onMounted(async () => {
 <style scoped>
 .sk { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 18px; display: grid; gap: 8px; background: var(--paper); }
 .sk.done { border-color: #16a34a55; } .sk-main { display: flex; gap: 12px; align-items: center; } .sk-fire { font-size: 28px; } .sk-main div { display: grid; } .sk-main small { color: var(--muted); }
-.sk-dots { display: flex; gap: 6px; } .sk-dots i { flex: 1; height: 8px; border-radius: 99px; background: var(--line); } .sk-dots i.on { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+.sk-dots { display: flex; gap: 6px; } .sk-dots i { flex: 1; height: 8px; border-radius: 99px; background: var(--line); } .sk-dots i.on { background: linear-gradient(90deg, #ff3d74, #e8245c); }
 .sk-note { margin: 0; font-size: 13px; color: var(--muted); } .sk-won { margin: 0; font-weight: 700; color: #16a34a; }
 </style>
