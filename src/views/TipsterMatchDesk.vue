@@ -323,16 +323,16 @@ onMounted(() => { load(); setInterval(() => { now.value = Date.now() }, 30000) }
 .md-desk-badge{background:var(--gold-soft);color:var(--gold);font-size:10px;font-weight:800;letter-spacing:.1em;padding:7px 10px;border-radius:8px;white-space:nowrap}
 .md-desk-grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
 .md-list-col{position:sticky;top:84px;background:var(--surface);border:1px solid var(--line-soft);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;max-height:calc(100vh - 110px)}
-.md-days{display:flex;gap:6px;overflow-x:auto;padding:12px 12px 8px;scrollbar-width:none}.md-days::-webkit-scrollbar{display:none}
+.md-days{flex:none;display:flex;gap:6px;overflow-x:auto;padding:12px 12px 8px;scrollbar-width:none}.md-days::-webkit-scrollbar{display:none}
 .md-days button{flex:none;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);border-radius:99px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;display:flex;gap:6px;align-items:center}
 .md-days button i{font-style:normal;font-size:11px;background:var(--line-soft);border-radius:99px;padding:1px 6px}
 .md-days button.on{background:var(--ink);border-color:var(--ink);color:var(--surface)}.md-days button.on i{background:rgba(255,255,255,.2)}
 [data-theme=dark] .md-days button.on{background:var(--signal);border-color:var(--signal);color:#fff}
-.md-filters{display:grid;grid-template-columns:1fr;gap:8px;padding:0 12px 10px}
+.md-filters{flex:none;display:grid;grid-template-columns:1fr;gap:8px;padding:0 12px 10px}
 .md-search{display:flex;align-items:center;gap:7px;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--surface-2);color:var(--muted)}
 .md-search input{border:0!important;background:none!important;outline:0;flex:1;min-width:0;padding:0!important;height:36px!important;font-size:13px}
 .md-filters select{height:38px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);padding:0 8px;font:inherit;font-size:13px;min-width:0}
-.md-matches{overflow-y:auto;border-top:1px solid var(--line-soft)}
+.md-matches{flex:1 1 auto;min-height:0;overflow-y:auto;border-top:1px solid var(--line-soft)}
 .md-league{position:sticky;top:0;background:var(--surface-2);padding:7px 14px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);z-index:1}
 .md-m{width:100%;display:grid;grid-template-columns:46px 1fr 14px;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line-soft);border-left:3px solid transparent;background:var(--surface);padding:11px 12px;cursor:pointer;font:inherit;color:var(--ink)}
 .md-m:hover{background:var(--surface-2)}.md-m.on{background:color-mix(in srgb,var(--signal) 8%,var(--surface));border-left-color:var(--signal)}
