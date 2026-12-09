@@ -5,7 +5,7 @@
  *  - Phone/tablet: a top bar showing the current page plus a Menu button that opens the same
  *    links as a slide-in drawer (big tap targets, closes on navigation, Esc or tapping outside).
  */
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 
 export type NavItem = { label: string; to: string; icon: string; exact?: boolean };
@@ -14,6 +14,8 @@ export type NavGroup = { label?: string; items: NavItem[] };
 const props = defineProps<{ eyebrow: string; title: string; groups: NavGroup[] }>();
 const route = useRoute();
 const open = ref(false);
+const pillsEl = ref<HTMLElement | null>(null);
+const flat = computed(() => props.groups.flatMap((g) => g.items));
 
 const ICONS: Record<string, string[]> = {
   home: ['M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', 'M9 22V12h6v10'],
@@ -53,7 +55,8 @@ watch(open, (v) => {
   document.body.style.overflow = v ? 'hidden' : '';
   if (v) window.addEventListener('keydown', onKey); else window.removeEventListener('keydown', onKey);
 });
-watch(() => route.fullPath, () => { open.value = false; });
+watch(() => route.fullPath, () => { open.value = false; nextTick(() => pillsEl.value?.querySelector('[data-on="1"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })); });
+onMounted(() => nextTick(() => pillsEl.value?.querySelector('[data-on="1"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })));
 onBeforeUnmount(() => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKey); });
 </script>
 
@@ -71,6 +74,13 @@ onBeforeUnmount(() => { document.body.style.overflow = ''; window.removeEventLis
       </div>
       <slot name="extra" />
     </div>
+
+    <!-- Phone / tablet: every section one swipe away -->
+    <nav ref="pillsEl" class="dn-pills" aria-label="Sections">
+      <RouterLink v-for="it in flat" :key="it.to" :to="it.to" :class="{ on: current?.to === it.to }" :data-on="current?.to === it.to ? '1' : null">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path v-for="d in ICONS[it.icon] || []" :key="d" :d="d" /></svg>{{ it.label }}
+      </RouterLink>
+    </nav>
 
     <div v-if="open" class="dn-backdrop" @click="open = false"></div>
 
@@ -122,10 +132,18 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .dn-link:focus-visible,.dn-menu:focus-visible,.dn-close:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .dn-back{margin-top:4px;border-top:1px solid var(--line-soft);border-radius:0 0 10px 10px;padding-top:12px;color:var(--muted)}
 
-.dn-bar,.dn-backdrop,.dn-close{display:none}
+.dn-bar,.dn-backdrop,.dn-close,.dn-pills{display:none}
 
 /* ---- phone / tablet: top bar + slide-in drawer ---- */
 @media (max-width:900px){
+  .dn{display:contents}
+  .dn-bar{position:static!important}
+  .dn-pills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;position:sticky;top:var(--header-h,64px);z-index:29;margin:-6px -2px 14px;padding:8px 2px;background:var(--paper,var(--surface-2))}
+  .dn-pills::-webkit-scrollbar{display:none}
+  .dn-pills a{flex:none;display:flex;align-items:center;gap:7px;padding:9px 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:14px;font-weight:700;white-space:nowrap}
+  .dn-pills a svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .dn-pills a.on{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+  [data-theme=dark] .dn-pills a.on{background:var(--signal);border-color:var(--signal);color:#fff}
   .dn-bar{display:flex;align-items:center;gap:12px;position:sticky;top:var(--header-h,64px);z-index:30;margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--shadow-panel)}
   .dn-menu{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
   .dn-current{flex:1;min-width:0;display:grid}.dn-current small{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

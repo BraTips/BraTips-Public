@@ -793,7 +793,7 @@ html[data-theme="dark"] .premium-badge,html[data-theme="dark"] .premium-lock,htm
 html[data-theme="dark"] .premium-research,html[data-theme="dark"] .premium-callout{background:#151b26!important;color:#f2f4f7!important;border-color:#293241!important}html[data-theme="dark"] .premium-research p,html[data-theme="dark"] .premium-callout p{color:#98a2b3!important}
 
 /* Mobile stability, professional controls and centered submit spinners */
-html,body,#app{max-width:100%;overflow-x:hidden}
+html,body,#app{max-width:100%;overflow-x:hidden}@supports (overflow:clip){html,body,#app{overflow-x:clip}}
 .btn,.ghost,.pillbtn{background:var(--pink);color:#fff}
 .btn:hover,.ghost:hover,.pillbtn:hover{background:#d91f54;color:#fff}
 .notification-glyph{width:20px;height:20px;display:block;transform:none;overflow:visible}
