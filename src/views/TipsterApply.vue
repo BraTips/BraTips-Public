@@ -36,27 +36,27 @@
 
         <template v-else-if="step === 1">
           <div>
-            <div class="ax-label-row"><label for="ax-bio">Your bio</label><small class="ax-help" style="margin:0">{{ f.bio.length }} / 20 min</small></div>
-            <textarea id="ax-bio" v-model="f.bio" class="ax-area" minlength="20" required placeholder="What do you specialise in, how do you analyse matches, and what can followers expect from your picks?"></textarea>
+            <div class="ax-label-row"><label for="ax-bio">Your bio <span class="ax-opt">(optional)</span></label><small class="ax-help" style="margin:0">{{ f.bio.length }} / 20 min</small></div>
+            <textarea id="ax-bio" v-model="f.bio" class="ax-area" minlength="20" placeholder="What do you specialise in, how do you analyse matches, and what can followers expect from your picks?"></textarea>
           </div>
         </template>
 
         <template v-else>
-          <p class="ax-help" style="margin:-4px 0 0">Show the review team how you turn analysis into a clear prediction.</p>
-          <AuthInput v-model="f.samplePrediction.fixture" label="Fixture" icon="dot" placeholder="Arsenal vs Chelsea" required />
+          <p class="ax-help" style="margin:-4px 0 0">Optional. A sample pick helps the review team, and applications with one are easier to approve. Leave all four fields empty to skip.</p>
+          <AuthInput v-model="f.samplePrediction.fixture" label="Fixture" icon="dot" placeholder="Arsenal vs Chelsea" :required="sampleFilled()" />
           <div class="ax-two">
-            <AuthInput v-model="f.samplePrediction.prediction" label="Prediction" icon="dot" placeholder="Arsenal to win" required />
-            <AuthInput v-model="f.samplePrediction.odds" label="Odds" icon="dot" type="number" step="0.01" min="1" placeholder="1.50" required />
+            <AuthInput v-model="f.samplePrediction.prediction" label="Prediction" icon="dot" placeholder="Arsenal to win" :required="sampleFilled()" />
+            <AuthInput v-model="f.samplePrediction.odds" label="Odds" icon="dot" type="number" step="0.01" min="1" placeholder="1.50" :required="sampleFilled()" />
           </div>
           <div>
             <div class="ax-label-row"><label for="ax-an">Analysis</label></div>
-            <textarea id="ax-an" v-model="f.samplePrediction.analysis" class="ax-area" minlength="20" required placeholder="Explain the form, matchup and trends behind your pick."></textarea>
+            <textarea id="ax-an" v-model="f.samplePrediction.analysis" class="ax-area" minlength="20" :required="sampleFilled()" placeholder="Explain the form, matchup and trends behind your pick."></textarea>
           </div>
         </template>
 
         <div :class="step ? 'ax-row-btns' : ''">
           <button v-if="step" type="button" class="ax-btn ax-btn-ghost" @click="step--; error = ''">Back</button>
-          <button class="ax-btn" type="submit" :disabled="busy"><BrandedLoader v-if="busy" label="Submitting application" /><template v-else><span>{{ step === 2 ? 'Submit for review' : 'Continue' }}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></template></button>
+          <button class="ax-btn" type="submit" :disabled="busy"><BrandedLoader v-if="busy" label="Submitting application" /><template v-else><span>{{ step === 2 ? 'Submit for review' : step === 1 && !f.bio.trim() ? 'Skip for now' : 'Continue' }}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></template></button>
         </div>
       </form>
       <p class="ax-note">Already approved? <RouterLink to="/login" class="ax-link">Log in</RouterLink></p>
@@ -74,6 +74,7 @@ import AuthInput from '../components/AuthInput.vue'
 
 const auth = useAuth()
 const steps = ['Account', 'Profile', 'Sample pick']
+const sampleFilled = () => Boolean(f.samplePrediction.fixture.trim() || f.samplePrediction.prediction.trim() || f.samplePrediction.analysis.trim())
 const step = ref(0)
 const formEl = ref<HTMLFormElement | null>(null)
 const error = ref('')
@@ -88,7 +89,8 @@ async function next() {
   if (step.value < 2) { step.value++; return }
   busy.value = true
   try {
-    const d = await auth.tipsterApply({ ...f, expertise: expertise.value.split(',').map((x) => x.trim()).filter(Boolean), samplePrediction: { ...f.samplePrediction, confidence: 80 } })
+    const { samplePrediction: _s, ...rest } = f
+    const d = await auth.tipsterApply({ ...rest, expertise: expertise.value.split(',').map((x) => x.trim()).filter(Boolean), ...(sampleFilled() ? { samplePrediction: { ...f.samplePrediction, confidence: 80 } } : {}) })
     success.value = d.message
   } catch (e: any) {
     error.value = e?.message || 'Unable to submit your application. Please check your details.'
