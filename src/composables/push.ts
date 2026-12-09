@@ -59,4 +59,21 @@ export async function disablePush(): Promise<PushState> {
   } finally { busy.value = false }
 }
 
+/**
+ * Alerts on by default: once a member is signed in, a browser that already allowed notifications is subscribed silently,
+ * and one that was never asked gets the browser prompt on their first tap (browsers only allow the prompt after a tap).
+ */
+export async function autoEnablePush() {
+  if (!pushSupported()) return
+  const st = await refreshPushState()
+  if (st === 'on') { try { const sub = await (await navigator.serviceWorker.getRegistration('/'))?.pushManager.getSubscription(); if (sub) await api.post('/me/push/subscribe', sub.toJSON()) } catch { /* ignore */ } return }
+  if (st === 'unavailable' || st === 'denied' || st === 'unsupported') return
+  if (Notification.permission === 'granted') { try { await enablePush() } catch { /* ignore */ } return }
+  let asked = false
+  try { asked = localStorage.getItem('bt_push_asked') === '1' } catch { /* ignore */ }
+  if (asked) return
+  const once = () => { document.removeEventListener('click', once); try { localStorage.setItem('bt_push_asked', '1') } catch { /* ignore */ } void enablePush().catch(() => {}) }
+  document.addEventListener('click', once, { once: true })
+}
+
 export const usePush = () => ({ state, busy, refreshPushState, enablePush, disablePush })
