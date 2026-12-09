@@ -1,14 +1,19 @@
 <template>
-  <section class="pro-panel td-simple-page">
-    <div class="pro-section-head td-page-head">
-      <div><span class="eyebrow">Premium access</span><h1>Premium</h1><p>Your tipster account can also have Premium access. Premium is a subscription status, not a separate account role.</p></div>
-      <span class="td-soft-badge">SAME ACCOUNT</span>
-    </div>
-    <div class="td-feature-grid">
-      <article class="td-feature-card"><div class="td-feature-icon">01</div><div><h2>One account</h2><p>You do not need another account or another email address to subscribe.</p></div></article>
-      <article class="td-feature-card"><div class="td-feature-icon">02</div><div><h2>Premium tips</h2><p>Access Premium predictions while keeping your tipster publishing tools and public record.</p></div></article>
-      <article class="td-feature-card td-feature-card-accent"><div class="td-feature-icon">03</div><div><h2>Manage subscription</h2><p>View available plans, subscription status and renewal details from the Premium page.</p><RouterLink to="/subscription" class="btn">Manage Premium →</RouterLink></div></article>
-    </div>
-  </section>
+  <div class="tx-page">
+    <TdHead eyebrow="Premium access" title="Premium" text="Premium is a subscription on your tipster account, not a separate account." />
+    <section class="tx-hero"><div><span>One account</span><b>Tipster + Premium</b><small>Publish picks and unlock every Premium tip with the same login.</small></div><RouterLink to="/subscription" class="btn">Manage Premium →</RouterLink></section>
+    <section class="tx-stats three">
+      <div v-for="f in feats" :key="f.t" class="tx-stat"><span>{{ f.n }}</span><b style="font-size:20px">{{ f.t }}</b><small>{{ f.d }}</small></div>
+    </section>
+  </div>
 </template>
-<script setup lang="ts">import { RouterLink } from 'vue-router'</script>
+<script setup lang="ts">
+import { RouterLink } from 'vue-router'
+import TdHead from '../components/TdHead.vue'
+const feats = [
+  { n: '01', t: 'No second account', d: 'You do not need another email address to subscribe.' },
+  { n: '02', t: 'Every Premium tip', d: 'Read Premium predictions while keeping your publishing tools and public record.' },
+  { n: '03', t: 'Plans and renewals', d: 'View plans, status and renewal details on the Premium page.' }
+]
+</script>
+<style scoped>.three{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:800px){.three{grid-template-columns:1fr}}</style>

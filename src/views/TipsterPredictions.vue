@@ -1,74 +1,46 @@
 <template>
-  <div class="tipster-work-page">
-    <section class="td-page-hero">
-      <div>
-        <span class="eyebrow">Publishing pipeline</span>
-        <div class="td-page-title-row">
-          <div>
-            <h1>My Predictions</h1>
-            <p>Track every submission from review to publication in one place.</p>
-          </div>
-          <RouterLink to="/tipster-dashboard/matches" class="btn td-primary-action">+ New prediction</RouterLink>
-        </div>
-      </div>
-      <div class="td-summary-chips">
-        <span><b>{{ predictions.length }}</b> total</span>
-        <span><b>{{ pendingCount }}</b> pending</span>
-        <span><b>{{ publishedCount }}</b> published</span>
-      </div>
+  <div class="tx-page">
+    <TdHead eyebrow="Publishing pipeline" title="My predictions" text="Follow every pick from review to result. Pending picks stay private until an admin approves them.">
+      <RouterLink to="/tipster-dashboard/matches" class="btn">+ New prediction</RouterLink>
+    </TdHead>
+
+    <section class="tx-stats">
+      <div class="tx-stat"><span>Total</span><b>{{ predictions.length }}</b><small>all submissions</small></div>
+      <div class="tx-stat"><span>In review</span><b>{{ count('pending') }}</b><small>waiting for approval</small></div>
+      <div class="tx-stat"><span>Live</span><b>{{ count('live') }}</b><small>published, not settled</small></div>
+      <div class="tx-stat good"><span>Settled</span><b>{{ count('settled') }}</b><small>{{ count('won') }} won · {{ count('lost') }} lost</small></div>
     </section>
 
-    <section class="bt-card predictions-card">
-      <div class="bt-card-head">
-        <div class="bt-card-heading">
-          <span class="section-kicker">SUBMISSIONS</span>
-          <h2>Prediction history</h2>
-          <p>Pending selections remain private until approved. Published selections are already live.</p>
-        </div>
-      </div>
+    <div class="tx-filters" role="tablist" aria-label="Filter">
+      <button v-for="f in filters" :key="f.k" type="button" role="tab" :aria-selected="filter === f.k" :class="{ on: filter === f.k }" @click="filter = f.k">{{ f.l }}<i>{{ count(f.k) }}</i></button>
+    </div>
 
-      <div v-if="predictions.length" class="predictions-table">
-        <div class="predictions-table-head"><span>Fixture</span><span>Selection</span><span>Odds</span><span>Status</span><span></span></div>
-        <RouterLink v-for="p in predictions" :key="p._id" :to="p.matchId ? `/matches/${p.matchId}` : `/predictions/${p._id}`" class="prediction-table-row">
-          <div class="prediction-fixture"><b>{{ p.fixture || 'Football match' }}</b><small>{{ formatDate(p.publishedAt || p.createdAt) }}</small></div>
-          <span class="prediction-selection">{{ p.prediction }}</span>
-          <strong>{{ Number(p.odds || 0).toFixed(2) }}</strong>
-          <em :class="'td-status-pill '+p.status">{{ statusLabel(p.status) }}</em>
-          <span class="prediction-arrow">→</span>
+    <section class="tx-card">
+      <div v-if="loading" class="tx-empty"><span class="bt-skel" style="width:60%"></span></div>
+      <div v-else-if="rows.length" class="tx-list">
+        <RouterLink v-for="p in rows" :key="p._id" :to="pickLink(p)" class="tx-row">
+          <div class="t-fix"><b><span class="tx-tag">{{ sportTag(p) }}</span>{{ p.fixture || 'Match' }}</b><small>{{ formatDate(p.publishedAt || p.createdAt) }}</small></div>
+          <span class="t-sel">{{ p.prediction }}</span>
+          <strong class="t-odds">{{ Number(p.odds || 0).toFixed(2) }}</strong>
+          <span class="t-pill"><em :class="['tx-pill', p.status]">{{ statusLabel(p.status) }}</em></span>
+          <span class="t-go">›</span>
         </RouterLink>
       </div>
-      <div v-else class="bt-empty">
-        <div class="bt-empty-icon">＋</div><h3>No predictions yet</h3>
-        <p>Create your first football selection and submit it for review.</p>
-        <RouterLink to="/tipster-dashboard/matches" class="btn bt-empty-action">Create prediction</RouterLink>
-      </div>
-    </section>
-
-    <section class="bt-card published-record-card">
-      <div class="bt-card-head">
-        <div class="bt-card-heading"><span class="section-kicker">LIVE RECORD</span><h2>Published Tipster Picks</h2><p>Approved selections are already on BraTipsters — they do not need to be submitted again.</p></div>
-        <RouterLink to="/tipsters" class="text-action">View public tipsters →</RouterLink>
-      </div>
-      <div v-if="published.length" class="published-pick-grid">
-        <RouterLink v-for="p in published" :key="p._id" :to="p.matchId ? `/matches/${p.matchId}` : `/predictions/${p._id}`" class="published-pick-card">
-          <div class="published-pick-top"><span>Published</span><b>{{ Number(p.odds || 0).toFixed(2) }}</b></div>
-          <h3>{{ p.fixture || 'Football match' }}</h3>
-          <div class="published-pick-bottom"><span>{{ p.prediction }}</span><em :class="'td-status-pill '+p.status">{{ statusLabel(p.status) }}</em></div>
-        </RouterLink>
-      </div>
-      <div v-else class="bt-empty bt-empty--compact"><h3>No published picks yet</h3><p>Approved selections will appear here automatically.</p></div>
+      <div v-else class="tx-empty"><div class="ico">＋</div><h3>{{ predictions.length ? 'Nothing in this filter' : 'No predictions yet' }}</h3><p>{{ predictions.length ? 'Try another filter.' : 'Open the match desk, study a game and submit your first pick.' }}</p><RouterLink v-if="!predictions.length" to="/tipster-dashboard/matches" class="btn">Open match desk</RouterLink></div>
     </section>
   </div>
 </template>
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
-import { RouterLink } from 'vue-router';
-import { api } from '../services/api';
-import { formatDate } from '../utils/formatters';
-const predictions = ref<any[]>([]);
-const published = computed(() => predictions.value.filter(x => ['published','won','lost','void'].includes(x.status)));
-const pendingCount = computed(() => predictions.value.filter(x => ['pending','under_review'].includes(x.status)).length);
-const publishedCount = computed(() => published.value.length);
-function statusLabel(v:string){ return v==='published'?'Published':v==='won'?'Won':v==='lost'?'Lost':v==='void'?'Void':'Pending'; }
-onMounted(async()=>{ try { predictions.value=(await api.get('/me/tipster')).data.predictions||[]; } catch {} });
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
+import { api } from '../services/api'
+import { formatDate } from '../utils/formatters'
+import TdHead from '../components/TdHead.vue'
+import { isLive, isPending, isSettled, pickLink, sportTag, statusLabel } from '../utils/tipsterPicks'
+const predictions = ref<any[]>([]), loading = ref(true), filter = ref('all')
+const filters = [{ k: 'all', l: 'All' }, { k: 'pending', l: 'In review' }, { k: 'live', l: 'Live' }, { k: 'won', l: 'Won' }, { k: 'lost', l: 'Lost' }]
+const match = (p: any, k: string) => k === 'all' ? true : k === 'pending' ? isPending(p) : k === 'live' ? isLive(p) : k === 'settled' ? isSettled(p) : p.status === k
+const count = (k: string) => predictions.value.filter((p) => match(p, k)).length
+const rows = computed(() => predictions.value.filter((p) => match(p, filter.value)))
+onMounted(async () => { try { predictions.value = (await api.get('/me/tipster')).data.predictions || [] } catch { /* ignore */ } finally { loading.value = false } })
 </script>

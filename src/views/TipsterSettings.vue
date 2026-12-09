@@ -1,16 +1,24 @@
 <template>
-  <section class="pro-panel td-simple-page">
-    <div class="pro-section-head td-page-head"><div><span class="eyebrow">Account management</span><h1>Profile Settings</h1><p>Keep your tipster identity, public bio and expertise up to date. Your login email remains the same account identity.</p></div><span class="td-soft-badge">PROFILE</span></div>
-    <form class="td-settings-form" @submit.prevent="save">
-      <div class="td-settings-section"><div class="td-card-heading"><div><h2>Public profile</h2><p>These details appear on your public tipster profile.</p></div></div><div class="td-settings-grid"><div class="field"><label>Display name</label><input v-model="form.username" maxlength="60" required /></div><div class="field"><label>Country</label><input v-model="form.country" maxlength="80" placeholder="Ghana" /></div><div class="field td-field-full"><label>Bio</label><textarea v-model="form.bio" maxlength="600" placeholder="Tell members what you specialise in and how you approach football analysis."></textarea><small>{{ form.bio.length }}/600</small></div><div class="field"><label>Expertise</label><input v-model="form.expertise" placeholder="Corners, BTTS, Over 2.5" /></div><div class="field"><label>Profile photo URL</label><input v-model="form.profilePhoto" placeholder="https://…" /></div><div class="field td-field-full"><label>Social links</label><input v-model="form.socialLinks" placeholder="Instagram, X, Telegram — separate multiple links with commas" /></div></div></div>
-      <div class="td-submit-foot"><div><b>Profile updates are public</b><span>Use accurate, useful information that helps members understand your prediction style.</span></div><button class="btn" :disabled="saving"><BrandedLoader v-if="saving" label="Saving"/><template v-else>Save profile →</template></button></div>
-      <div v-if="message" :class="messageType" class="mt-3">{{ message }}</div>
+  <div class="tx-page">
+    <TdHead eyebrow="Account" title="Profile settings" text="Your tipster identity, bio and expertise. Your login email stays the same." />
+    <form class="tx-card" @submit.prevent="save">
+      <h2>Public profile</h2><p class="tx-sub">These details appear on your public tipster page.</p>
+      <div class="tx-grid2">
+        <label class="tx-field"><span>Display name</span><input v-model="form.username" maxlength="60" required /></label>
+        <label class="tx-field"><span>Country</span><input v-model="form.country" maxlength="80" placeholder="Ghana" /></label>
+        <label class="tx-field tx-full"><span>Bio <em>{{ form.bio.length }}/600</em></span><textarea v-model="form.bio" maxlength="600" placeholder="What do you specialise in and how do you analyse games? Football, basketball, hockey, tennis, UFC…"></textarea></label>
+        <label class="tx-field"><span>Expertise</span><input v-model="form.expertise" placeholder="Corners, BTTS, NBA totals" /></label>
+        <label class="tx-field"><span>Profile photo URL</span><input v-model="form.profilePhoto" placeholder="https://…" /></label>
+        <label class="tx-field tx-full"><span>Social links</span><input v-model="form.socialLinks" placeholder="Instagram, X, Telegram. Separate links with commas" /></label>
+      </div>
+      <div class="tx-foot"><small>Profile updates are public. Use accurate information that helps members understand your style.</small><button class="btn" :disabled="saving"><BrandedLoader v-if="saving" label="Saving" /><template v-else>Save profile →</template></button></div>
+      <div v-if="message" :class="['tx-note', messageType]" style="margin-top:12px">{{ message }}</div>
     </form>
-  </section>
+  </div>
 </template>
 <script setup lang="ts">
 import { onMounted,reactive,ref } from 'vue'; import { api } from '../services/api'
-import BrandedLoader from '../components/BrandedLoader.vue'; import { useAuth } from '../stores/auth'
+import TdHead from '../components/TdHead.vue'; import BrandedLoader from '../components/BrandedLoader.vue'; import { useAuth } from '../stores/auth'
 const auth=useAuth(), saving=ref(false), message=ref(''), messageType=ref<'success'|'error'>('success'); const form=reactive({username:'',country:'',bio:'',expertise:'',profilePhoto:'',socialLinks:''});
 function fill(profile:any){form.username=profile?.username||'';form.country=profile?.country||'';form.bio=profile?.bio||'';form.expertise=Array.isArray(profile?.expertise)?profile.expertise.join(', '):(profile?.expertise||'');form.profilePhoto=profile?.profilePhoto||'';form.socialLinks=Array.isArray(profile?.socialLinks)?profile.socialLinks.join(', '):(profile?.socialLinks||'')}
 async function load(){try{fill((await api.get('/me/tipster')).data.profile)}catch{message.value='Unable to load your profile.';messageType.value='error'}}

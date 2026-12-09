@@ -1,12 +1,6 @@
 <template>
-  <section class="pro-panel reports-page">
-    <div class="pro-section-head td-page-head">
-      <div>
-        <span class="eyebrow">{{ variant === 'tipster' ? 'Tipster support' : 'Member support' }}</span>
-        <h1>Reports &amp; Support</h1>
-        <p>Report a problem with a tip, flag a bug or technical issue, or raise a payment/subscription dispute. Our team reviews every submission.</p>
-      </div>
-    </div>
+  <section class="tx-page reports-page">
+    <TdHead :eyebrow="variant === 'tipster' ? 'Tipster support' : 'Member support'" title="Reports & support" text="Report a problem with a tip, flag a bug or raise a payment dispute. Our team reviews every submission." />
 
     <div class="report-form-card">
       <div class="td-form-section">
@@ -99,6 +93,7 @@ import { api } from '../services/api';
 import { useToast } from '../composables/feedback';
 import { formatDate } from '../utils/formatters';
 import EmptyState from '../components/EmptyState.vue';
+import TdHead from '../components/TdHead.vue';
 import BrandedLoader from '../components/BrandedLoader.vue';
 
 withDefaults(defineProps<{ variant?: 'member' | 'tipster' }>(), { variant: 'member' });
