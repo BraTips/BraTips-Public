@@ -12,7 +12,7 @@
       </div>
       <div class="td-hero-actions">
         <RouterLink to="/tipsters" class="ghost">View tipsters</RouterLink>
-        <RouterLink to="/tipster-dashboard/create-prediction" class="btn">+ New prediction</RouterLink>
+        <RouterLink to="/tipster-dashboard/matches" class="btn">Open match desk →</RouterLink>
       </div>
     </section>
 
@@ -37,6 +37,22 @@
 
     <div class="td-grid">
       <main>
+        <section class="pro-panel td-next">
+          <div class="pro-section-head">
+            <div><span class="eyebrow">Ready for analysis</span><h2>Next kick-offs</h2></div>
+            <RouterLink to="/tipster-dashboard/matches">Match desk →</RouterLink>
+          </div>
+          <div v-if="next.length" class="td-next-list">
+            <RouterLink v-for="m in next" :key="m._id" :to="{ path: '/tipster-dashboard/matches', query: { match: m._id } }" class="td-next-row">
+              <time><b>{{ hhmm(m.kickoff) }}</b><small>{{ dayWord(m.kickoff) }}</small></time>
+              <span class="td-next-teams"><b>{{ m.homeTeamId?.name }}</b><em>vs</em><b>{{ m.awayTeamId?.name }}</b></span>
+              <small class="td-next-league">{{ m.leagueId?.name || m.league }}</small>
+              <span class="td-next-go">Analyse ›</span>
+            </RouterLink>
+          </div>
+          <div v-else class="empty">No upcoming matches loaded right now.</div>
+        </section>
+
         <section class="pro-panel">
           <div class="pro-section-head">
             <div><span class="eyebrow">Publishing pipeline</span><h2>Recent submissions</h2></div>
@@ -84,6 +100,9 @@ import { formatDate, formatPercent, formatProfit } from '../utils/formatters';
 const auth = useAuth();
 const tipster = ref<any>(null);
 const predictions = ref<any[]>([]);
+const next = ref<any[]>([]);
+const hhmm = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '—' : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false }); };
+const dayWord = (iso: string) => { const d = new Date(iso); const diff = Math.round((new Date(d.toDateString()).getTime() - new Date(new Date().toDateString()).getTime()) / 86400000); return diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
 const publishedCount = computed(() => predictions.value.filter(x => ['published','won','lost','void'].includes(x.status)).length);
 const pendingCount = computed(() => predictions.value.filter(x => ['pending','under_review'].includes(x.status)).length);
 const winRate = computed(() => {
@@ -105,5 +124,17 @@ onMounted(async () => {
     tipster.value = d.data.profile;
     predictions.value = d.data.predictions || [];
   } catch {}
+  try { const m = await api.get('/matches?status=scheduled&limit=40'); next.value = (m.data || []).filter((x: any) => new Date(x.kickoff).getTime() > Date.now()).sort((a: any, b: any) => new Date(a.kickoff).getTime() - new Date(b.kickoff).getTime()).slice(0, 6); } catch {}
 });
 </script>
+
+<style scoped>
+.td-next-list{display:flex;flex-direction:column}
+.td-next-row{display:grid;grid-template-columns:64px 1fr auto auto;gap:14px;align-items:center;padding:12px 4px;border-top:1px solid var(--line-soft);color:var(--ink)}
+.td-next-row:hover{background:var(--surface-2)}
+.td-next-row time b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.td-next-row time small{color:var(--muted);font-size:12px}
+.td-next-teams{display:flex;gap:8px;align-items:baseline;min-width:0;flex-wrap:wrap}.td-next-teams em{font-style:normal;color:var(--muted);font-size:12px}
+.td-next-league{color:var(--muted);font-size:12px;white-space:nowrap}
+.td-next-go{color:var(--signal-ink);font-weight:800;font-size:13px}
+@media(max-width:640px){.td-next-row{grid-template-columns:56px 1fr auto}.td-next-league{display:none}}
+</style>

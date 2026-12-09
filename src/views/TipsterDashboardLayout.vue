@@ -17,8 +17,8 @@ import NotificationBell from '../components/NotificationBell.vue';
 const groups: NavGroup[] = [
   { items: [{ label: 'Overview', to: '/tipster-dashboard', icon: 'home', exact: true }] },
   { label: 'Predictions', items: [
+    { label: 'Match desk', to: '/tipster-dashboard/matches', icon: 'plus' },
     { label: 'My predictions', to: '/tipster-dashboard/predictions', icon: 'list' },
-    { label: 'Create prediction', to: '/tipster-dashboard/create-prediction', icon: 'plus' },
     { label: 'Results', to: '/tipster-dashboard/results', icon: 'check' },
     { label: 'Analytics', to: '/tipster-dashboard/analytics', icon: 'chart' }
   ] },

@@ -8,7 +8,7 @@
             <h1>My Predictions</h1>
             <p>Track every submission from review to publication in one place.</p>
           </div>
-          <RouterLink to="/tipster-dashboard/create-prediction" class="btn td-primary-action">+ New prediction</RouterLink>
+          <RouterLink to="/tipster-dashboard/matches" class="btn td-primary-action">+ New prediction</RouterLink>
         </div>
       </div>
       <div class="td-summary-chips">
@@ -40,7 +40,7 @@
       <div v-else class="bt-empty">
         <div class="bt-empty-icon">＋</div><h3>No predictions yet</h3>
         <p>Create your first football selection and submit it for review.</p>
-        <RouterLink to="/tipster-dashboard/create-prediction" class="btn bt-empty-action">Create prediction</RouterLink>
+        <RouterLink to="/tipster-dashboard/matches" class="btn bt-empty-action">Create prediction</RouterLink>
       </div>
     </section>
 
