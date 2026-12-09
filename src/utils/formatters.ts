@@ -1,11 +1,12 @@
-const USD = 'USD';
+const CURRENCY = 'GHS';
 
 export function formatMoney(value: unknown, showSign = false): string {
   const amount = Number(value ?? 0);
   const safe = Number.isFinite(amount) ? amount : 0;
   const sign = showSign && safe > 0 ? '+' : safe < 0 ? '-' : '';
-  return `${sign}${USD} ${Math.abs(safe).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+  return `${sign}${CURRENCY} ${Math.abs(safe).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
 }
+export function formatUnits(value: unknown): string { const n = Number(value ?? 0); const v = Number.isFinite(n) ? n : 0; return `${v > 0 ? '+' : v < 0 ? '-' : ''}${Math.abs(v).toFixed(2)}u`; }
 export function formatProfit(value: unknown): string { return formatMoney(value, true); }
 export function formatOdds(value: unknown): string { const amount=Number(value); return Number.isFinite(amount)&&amount>0?amount.toFixed(2):'—'; }
 export function formatDate(value: unknown): string { if(!value)return '—'; const date=new Date(String(value)); return Number.isNaN(date.getTime())?'—':date.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'}); }

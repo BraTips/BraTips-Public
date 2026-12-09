@@ -284,7 +284,7 @@ async function select(m: any) {
 async function load() {
   loading.value = true; matches.value = []; selectedId.value = ''; day.value = 'all'; league.value = ''
   try {
-    const d = isSport.value ? await api.get(`/me/tipster/games?sport=${sport.value}&days=10`) : await api.get('/matches?status=scheduled&limit=100')
+    const d = isSport.value ? await api.get(`/me/tipster/games?sport=${sport.value}&days=10`) : await api.get(`/matches?status=scheduled&limit=200&from=${encodeURIComponent(new Date().toISOString())}&to=${encodeURIComponent(new Date(Date.now() + 7 * 864e5).toISOString())}`)
     matches.value = (d.data || []).filter((x: any) => new Date(x.kickoff).getTime() > Date.now()).sort((a: any, b: any) => new Date(a.kickoff).getTime() - new Date(b.kickoff).getTime())
     const pre = String(route.query.match || '')
     const hit = matches.value.find((m) => String(m._id) === pre)

@@ -23,7 +23,11 @@
         </div>
       </section>
 
-      <section v-if="passes.enabled && passes.passes.length" class="sb-block">
+      <section v-if="loading && !passes.passes.length" class="sb-block" aria-busy="true">
+        <header class="sb-block-head"><h2>Pay as you go</h2><p>One payment, no renewal. Pay with MTN MoMo, Telecel Cash, AirtelTigo Money or card.</p></header>
+        <div class="sb-passes"><article v-for="n in 4" :key="n" class="sb-pass sb-skel"><i></i><i></i><i></i></article></div>
+      </section>
+      <section v-else-if="passes.enabled && passes.passes.length" class="sb-block">
         <header class="sb-block-head">
           <h2>Pay as you go</h2>
           <p>One payment, no renewal. Pay with MTN MoMo, Telecel Cash, AirtelTigo Money or card. Days add on top of any Premium you already have.</p>
@@ -51,6 +55,7 @@
           </div>
         </header>
         <div class="sb-plans">
+          <template v-if="loading && !plans.length"><article v-for="n in 2" :key="'s'+n" class="sb-plan sb-skel"><i></i><i></i><i></i></article></template>
           <article v-for="p in plans" :key="p.id" class="sb-plan" :class="{ featured: p.id === 'premium' }">
             <h3>{{ p.name || (p.id === 'premium' ? 'Premium' : 'Lite') }}</h3>
             <p class="sb-plan-desc">{{ p.description }}</p>
@@ -155,20 +160,30 @@ async function verifyPaystack() {
   } catch (e: any) { verifyMessage.value = e?.message || 'We could not confirm this payment yet. It will update automatically once Paystack tells us.'; }
 }
 
-onMounted(async () => {
-  await verifyPaystack();
-  const [plansRes, passesRes] = await Promise.allSettled([api.get('/billing/plans'), api.get('/billing/passes')]);
-  if (plansRes.status === 'fulfilled') { plans.value = plansRes.value.data || []; if (plansRes.value.provider) provider.value = plansRes.value.provider; }
-  else toast('Plans could not be loaded. Please refresh.', 'error', 'Premium');
-  if (passesRes.status === 'fulfilled' && passesRes.value.data) passes.value = passesRes.value.data;
+const loading = ref(true);
+function applyPlans(r: any) { plans.value = r?.data || []; if (r?.provider) provider.value = r.provider; }
+function applyPasses(r: any) { if (r?.data) passes.value = r.data; }
+onMounted(() => {
+  // Everything starts at once; plans and passes come from cache first so the options show immediately.
+  void verifyPaystack();
+  const plansP = api.getSWR('/billing/plans', applyPlans).then(applyPlans);
+  const passesP = api.getSWR('/billing/passes', applyPasses).then(applyPasses);
+  Promise.allSettled([plansP, passesP]).then(([pl]) => {
+    loading.value = false;
+    if (pl.status === 'rejected') toast('Plans could not be loaded. Please refresh.', 'error', 'Premium');
+  });
   if (auth.isLoggedIn) {
-    try { const me = (await api.get('/billing/me')).data; current.value = me?.subscription || null; premiumUntil.value = me?.premiumUntil || null; } catch { /* shown as not subscribed */ }
-    try { telegram.value = (await api.get('/me/telegram')).data || telegram.value; } catch { /* channel optional */ }
+    api.get('/billing/me').then((r: any) => { current.value = r.data?.subscription || null; premiumUntil.value = r.data?.premiumUntil || null; }).catch(() => { /* shown as not subscribed */ });
+    api.get('/me/telegram').then((r: any) => { telegram.value = r.data || telegram.value; }).catch(() => { /* channel optional */ });
   }
 });
 </script>
 
 <style scoped>
+.sb-skel { min-height: 170px; display: grid; gap: 12px; align-content: start; }
+.sb-skel i { display: block; height: 18px; border-radius: 8px; background: linear-gradient(90deg, var(--line-soft) 25%, var(--surface-2) 50%, var(--line-soft) 75%); background-size: 200% 100%; animation: sbsk 1.2s linear infinite; }
+.sb-skel i:first-child { width: 55%; } .sb-skel i:last-child { height: 40px; }
+@keyframes sbsk { to { background-position: -200% 0; } }
 .sb-alert { display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); margin-bottom: 16px; font-size: 14px; }
 .sb-alert.ok { border-color: var(--pitch); background: color-mix(in srgb, var(--pitch) 8%, var(--surface)); }
 .sb-alert b { font-size: 15px; }

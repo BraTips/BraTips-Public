@@ -83,7 +83,7 @@
           <div class="td-mini-stats">
             <div><span>Longest streak</span><b>{{ tipster?.longestStreak || 0 }}</b></div>
             <div><span>ROI</span><b>{{ formatPercent(tipster?.roi) }}</b></div>
-            <div><span>Profit</span><b>{{ formatProfit(tipster?.profit) }}</b></div>
+            <div><span>Profit</span><b>{{ formatUnits(tipster?.profit) }}</b></div>
           </div>
         </section>
       </aside>
@@ -95,7 +95,7 @@ import { computed, onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAuth } from '../stores/auth';
 import { api } from '../services/api';
-import { formatDate, formatPercent, formatProfit } from '../utils/formatters';
+import { formatDate, formatPercent, formatUnits } from '../utils/formatters';
 
 const auth = useAuth();
 const tipster = ref<any>(null);
@@ -124,7 +124,7 @@ onMounted(async () => {
     tipster.value = d.data.profile;
     predictions.value = d.data.predictions || [];
   } catch {}
-  try { const m = await api.get('/matches?status=scheduled&limit=40'); next.value = (m.data || []).filter((x: any) => new Date(x.kickoff).getTime() > Date.now()).sort((a: any, b: any) => new Date(a.kickoff).getTime() - new Date(b.kickoff).getTime()).slice(0, 6); } catch {}
+  try { const m = await api.get(`/matches?status=scheduled&limit=40&from=${encodeURIComponent(new Date().toISOString())}`); next.value = (m.data || []).filter((x: any) => new Date(x.kickoff).getTime() > Date.now()).sort((a: any, b: any) => new Date(a.kickoff).getTime() - new Date(b.kickoff).getTime()).slice(0, 6); } catch {}
 });
 </script>
 

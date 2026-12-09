@@ -6,7 +6,7 @@
       <div class="tx-stat accent"><span>Win rate</span><b>{{ rate }}%</b><small>{{ wins }} wins · {{ losses }} losses</small></div>
       <div class="tx-stat"><span>Total picks</span><b>{{ tipster?.totalTips || predictions.length }}</b><small>submitted</small></div>
       <div class="tx-stat good"><span>ROI</span><b>{{ formatPercent(tipster?.roi) }}</b><small>recorded return</small></div>
-      <div class="tx-stat"><span>Profit</span><b>{{ formatProfit(tipster?.profit) }}</b><small>flat-stake units</small></div>
+      <div class="tx-stat"><span>Profit</span><b>{{ formatUnits(tipster?.profit) }}</b><small>flat-stake units</small></div>
     </section>
 
     <div class="tx-two">
@@ -42,7 +42,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api } from '../services/api'
-import { formatPercent, formatProfit } from '../utils/formatters'
+import { formatPercent, formatUnits } from '../utils/formatters'
 import TdHead from '../components/TdHead.vue'
 import { isSettled, pickLink, sportTag, statusLabel, winRate } from '../utils/tipsterPicks'
 const tipster = ref<any>(null), predictions = ref<any[]>([])
