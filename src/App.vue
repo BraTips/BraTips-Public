@@ -162,6 +162,7 @@ import BetSlip from './components/BetSlip.vue';
 import { useSafety } from './stores/safety';
 import { socialLinks } from './config/socialLinks';
 import { useChannels } from './composables/channels';
+import { autoEnablePush } from './composables/push';
 
 const auth = useAuth();
 const route = useRoute();
@@ -170,7 +171,7 @@ const safety = useSafety();
 const PICK_PAGES = /^\/(picks|predictions|bet-of-the-day|acca-tips|over-2-5-tips|btts-tips|corners-tips|double-chance-tips|sports\/|tipster-predictions)/;
 const breakBlocks = computed(() => safety.onBreak && PICK_PAGES.test(route.path));
 const breakEnds = computed(() => safety.breakUntil ? new Date(safety.breakUntil).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '');
-watch(() => auth.isLoggedIn, (v) => { if (v) safety.refresh(); else safety.reset(); }, { immediate: true });
+watch(() => auth.isLoggedIn, (v) => { if (v) { safety.refresh(); void autoEnablePush(); } else safety.reset(); }, { immediate: true });
 const router = useRouter();
 const year = new Date().getFullYear();
 const channels = useChannels();
