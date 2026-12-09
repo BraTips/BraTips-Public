@@ -1,79 +1,67 @@
 <template>
-  <div class="tipster-apply-page">
-    <section class="tipster-apply-hero">
-      <div class="wrap tipster-apply-hero-grid">
-        <div>
-          <RouterLink to="/" class="tipster-auth-brand"><img src="/logo-auth.svg" alt="BraTipsters" /></RouterLink>
-          <span class="auth-kicker">BRATIPS CREATOR PROGRAM</span>
-          <h1>Turn your football knowledge into a <span>track record.</span></h1>
-          <p>Apply to become a BraTipsters tipster, publish your predictions and build a profile that followers can judge on performance.</p>
+  <AuthShell tab="tipster" wide kicker="CREATOR PROGRAM" title="Build a record" accent="people can trust." text="Apply to publish predictions on BraTipsters. Every pick you post is tracked, so your profile is judged on results." :perks="['Public, verified performance record','Grow a following of football fans','Premium-ready once you have earned trust']">
+    <template v-if="success">
+      <div class="ax-success">
+        <div class="ax-tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7" /></svg></div>
+        <h2>Application sent</h2>
+        <p>{{ success }}</p>
+        <RouterLink to="/login" class="ax-btn" style="max-width:260px;margin:0 auto"><span>Go to log in</span></RouterLink>
+      </div>
+    </template>
+    <template v-else>
+      <div class="ax-head"><h2>Apply to be a tipster</h2><p>Three short steps. Our team reviews every application before a profile can publish picks.</p></div>
+      <ol class="ax-steps" aria-label="Progress">
+        <template v-for="(t, i) in steps" :key="t">
+          <li :class="{ on: step === i, done: step > i }"><span>{{ step > i ? '✓' : i + 1 }}</span><b>{{ t }}</b></li>
+          <hr v-if="i < steps.length - 1" :class="{ done: step > i }" />
+        </template>
+      </ol>
+      <form ref="formEl" class="ax-form" novalidate @submit.prevent="next">
+        <div v-if="error" class="ax-alert err" role="alert">{{ error }}</div>
+
+        <template v-if="step === 0">
+          <div class="ax-two">
+            <AuthInput v-model="f.name" label="Display name" icon="user" autocomplete="name" placeholder="Your name" required />
+            <AuthInput v-model="f.username" label="Username" icon="at" placeholder="yourusername" minlength="3" required help="Shown on your public profile." />
+          </div>
+          <div class="ax-two">
+            <AuthInput v-model="f.email" label="Email address" icon="mail" type="email" autocomplete="email" placeholder="you@example.com" required />
+            <AuthInput v-model="f.password" label="Password" icon="lock" type="password" reveal autocomplete="new-password" placeholder="8+ characters" minlength="8" required />
+          </div>
+          <div class="ax-two">
+            <AuthInput v-model="f.country" label="Country" icon="pin" placeholder="Where you are based" />
+            <AuthInput v-model="expertise" label="Expertise" icon="star" placeholder="Premier League, goals, corners" help="Separate with commas." />
+          </div>
+        </template>
+
+        <template v-else-if="step === 1">
+          <div>
+            <div class="ax-label-row"><label for="ax-bio">Your bio</label><small class="ax-help" style="margin:0">{{ f.bio.length }} / 20 min</small></div>
+            <textarea id="ax-bio" v-model="f.bio" class="ax-area" minlength="20" required placeholder="What do you specialise in, how do you analyse matches, and what can followers expect from your picks?"></textarea>
+          </div>
+        </template>
+
+        <template v-else>
+          <p class="ax-help" style="margin:-4px 0 0">Show the review team how you turn analysis into a clear prediction.</p>
+          <AuthInput v-model="f.samplePrediction.fixture" label="Fixture" icon="dot" placeholder="Arsenal vs Chelsea" required />
+          <div class="ax-two">
+            <AuthInput v-model="f.samplePrediction.prediction" label="Prediction" icon="dot" placeholder="Arsenal to win" required />
+            <AuthInput v-model="f.samplePrediction.odds" label="Odds" icon="dot" type="number" step="0.01" min="1" placeholder="1.50" required />
+          </div>
+          <div>
+            <div class="ax-label-row"><label for="ax-an">Analysis</label></div>
+            <textarea id="ax-an" v-model="f.samplePrediction.analysis" class="ax-area" minlength="20" required placeholder="Explain the form, matchup and trends behind your pick."></textarea>
+          </div>
+        </template>
+
+        <div :class="step ? 'ax-row-btns' : ''">
+          <button v-if="step" type="button" class="ax-btn ax-btn-ghost" @click="step--; error = ''">Back</button>
+          <button class="ax-btn" type="submit" :disabled="busy"><BrandedLoader v-if="busy" label="Submitting application" /><template v-else><span>{{ step === 2 ? 'Submit for review' : 'Continue' }}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></template></button>
         </div>
-        <div class="tipster-hero-status"><span class="auth-live-dot"></span><b>APPLICATIONS OPEN</b><small>Reviewed by the BraTipsters team</small></div>
-      </div>
-    </section>
-
-    <section class="tipster-apply-body">
-      <div class="wrap tipster-apply-grid">
-        <aside class="tipster-apply-side">
-          <div class="tipster-side-card">
-            <span class="auth-section-label">WHY TIPSTERS JOIN</span>
-            <h2>Build trust before the pick.</h2>
-            <div class="tipster-benefit"><i>01</i><div><b>Public performance</b><span>Your published record becomes part of your profile.</span></div></div>
-            <div class="tipster-benefit"><i>02</i><div><b>Grow a following</b><span>Give football fans a clear reason to follow your work.</span></div></div>
-            <div class="tipster-benefit"><i>03</i><div><b>Premium-ready</b><span>Build credibility for future premium opportunities.</span></div></div>
-          </div>
-          <div class="tipster-side-note"><b>What makes a strong application?</b><span>Clear analysis, a defined football niche and predictions you can explain.</span></div>
-        </aside>
-
-        <form class="tipster-apply-card" @submit.prevent="submit">
-          <div class="tipster-form-head">
-            <div><span class="auth-section-label">STEP 1 · PROFILE</span><h2>Tell us about you</h2><p>Use the details you want followers to see on your public tipster profile.</p></div>
-            <span class="tipster-form-badge">TIPSTER</span>
-          </div>
-
-          <div v-if="success" class="auth-alert success">{{ success }} <RouterLink to="/login">Log in →</RouterLink></div>
-          <div v-if="error" class="auth-alert error">{{ error }}</div>
-
-          <template v-if="!success">
-            <div class="tipster-form-section">
-              <div class="tipster-form-section-title"><span>01</span><b>Account</b></div>
-              <div class="tipster-fields two">
-                <div class="auth-field"><label for="tip-name">Name</label><div class="auth-input-wrap"><span>◉</span><input id="tip-name" v-model="f.name" autocomplete="name" placeholder="Your display name" required /></div></div>
-                <div class="auth-field"><label for="tip-username">Username</label><div class="auth-input-wrap"><span>@</span><input id="tip-username" v-model="f.username" placeholder="yourusername" minlength="3" required /></div></div>
-              </div>
-              <div class="tipster-fields two">
-                <div class="auth-field"><label for="tip-email">Email address</label><div class="auth-input-wrap"><span>✉</span><input id="tip-email" v-model="f.email" type="email" autocomplete="email" placeholder="you@example.com" required /></div></div>
-                <div class="auth-field"><label for="tip-password">Password</label><div class="auth-input-wrap"><span>●</span><input id="tip-password" v-model="f.password" :type="showPassword ? 'text' : 'password'" autocomplete="new-password" placeholder="8+ characters" minlength="8" required /><button type="button" class="password-toggle" :aria-label="showPassword ? 'Hide password' : 'Show password'" :title="showPassword ? 'Hide password' : 'Show password'" @click="showPassword = !showPassword">◉</button></div></div>
-              </div>
-              <div class="tipster-fields two">
-                <div class="auth-field"><label for="tip-country">Country</label><div class="auth-input-wrap"><span>⌖</span><input id="tip-country" v-model="f.country" placeholder="Country" /></div></div>
-                <div class="auth-field"><label for="tip-expertise">Expertise</label><div class="auth-input-wrap"><span>★</span><input id="tip-expertise" v-model="expertise" placeholder="Premier League, goals, corners" /></div></div>
-              </div>
-            </div>
-
-            <div class="tipster-form-section">
-              <div class="tipster-form-section-title"><span>02</span><b>Public profile</b></div>
-              <div class="auth-field"><label for="tip-bio">Bio</label><textarea id="tip-bio" v-model="f.bio" minlength="20" placeholder="Tell followers what you specialise in, how you analyse matches and what they can expect from your picks…" required></textarea></div>
-            </div>
-
-            <div class="tipster-form-section">
-              <div class="tipster-form-section-title"><span>03</span><b>Sample prediction</b></div>
-              <p class="tipster-section-help">Show the review team how you turn your football analysis into a clear prediction.</p>
-              <div class="auth-field"><label for="sample-fixture">Fixture</label><input id="sample-fixture" class="plain-input" v-model="f.samplePrediction.fixture" placeholder="Arsenal vs Chelsea" required /></div>
-              <div class="tipster-fields two">
-                <div class="auth-field"><label for="sample-prediction">Prediction</label><input id="sample-prediction" class="plain-input" v-model="f.samplePrediction.prediction" placeholder="Arsenal to win" required /></div>
-                <div class="auth-field"><label for="sample-odds">Odds</label><input id="sample-odds" class="plain-input" v-model.number="f.samplePrediction.odds" type="number" step="0.01" min="1" placeholder="1.50" required /></div>
-              </div>
-              <div class="auth-field"><label for="sample-analysis">Analysis</label><textarea id="sample-analysis" v-model="f.samplePrediction.analysis" minlength="20" placeholder="Explain the form, matchup, trends or other factors behind your pick…" required></textarea></div>
-            </div>
-
-            <button class="auth-submit tipster-submit" type="submit" :disabled="busy"><BrandedLoader v-if="busy" label="Submitting application"/><template v-else><span>Submit for review</span><b>→</b></template></button>
-            <p class="tipster-form-foot">Applications are reviewed before a tipster profile can publish picks.</p>
-          </template>
-        </form>
-      </div>
-    </section>
-  </div>
+      </form>
+      <p class="ax-note">Already approved? <RouterLink to="/login" class="ax-link">Log in</RouterLink></p>
+    </template>
+  </AuthShell>
 </template>
 
 <script setup lang="ts">
@@ -81,20 +69,26 @@ import { reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuth } from '../stores/auth'
 import BrandedLoader from '../components/BrandedLoader.vue'
+import AuthShell from '../components/AuthShell.vue'
+import AuthInput from '../components/AuthInput.vue'
 
 const auth = useAuth()
+const steps = ['Account', 'Profile', 'Sample pick']
+const step = ref(0)
+const formEl = ref<HTMLFormElement | null>(null)
 const error = ref('')
 const success = ref('')
 const expertise = ref('')
 const busy = ref(false)
-const showPassword = ref(false)
 const f = reactive<any>({ name: '', username: '', email: '', password: '', country: '', bio: '', samplePrediction: { fixture: '', prediction: '', odds: 1.5, analysis: '' } })
 
-async function submit() {
+async function next() {
   error.value = ''
+  if (formEl.value && !formEl.value.checkValidity()) { formEl.value.reportValidity(); return }
+  if (step.value < 2) { step.value++; return }
   busy.value = true
   try {
-    const d = await auth.tipsterApply({ ...f, expertise: expertise.value.split(',').map(x => x.trim()).filter(Boolean), samplePrediction: { ...f.samplePrediction, confidence: 80 } })
+    const d = await auth.tipsterApply({ ...f, expertise: expertise.value.split(',').map((x) => x.trim()).filter(Boolean), samplePrediction: { ...f.samplePrediction, confidence: 80 } })
     success.value = d.message
   } catch (e: any) {
     error.value = e?.message || 'Unable to submit your application. Please check your details.'
