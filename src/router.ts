@@ -8,7 +8,8 @@ router.addRoute({path:'/tipster-predictions/:id',component:TipsterPredictionDeta
 router.addRoute({path:'/results',component:()=>import('./views/Results.vue')});
 router.addRoute({path:'/my-bets',component:()=>import('./views/MyBets.vue'),meta:{auth:true}});
 router.addRoute({path:'/unsubscribe',component:()=>import('./views/Unsubscribe.vue')});
-router.addRoute({path:'/sports/:sport(nba|nfl|mlb|nhl|tennis|mma)',component:()=>import('./views/SportPredictions.vue')});
+router.addRoute({path:'/sports/:sport(nba|nfl|mlb|nhl|tennis|mma)',component:Picks});
+router.addRoute({path:'/tips',component:Picks});
 router.addRoute({path:'/sports/:sport(nba|nfl|mlb|nhl|tennis|mma)/games/:id',component:()=>import('./views/SportGameDetail.vue')});
 
 router.beforeEach(async(to)=>{
